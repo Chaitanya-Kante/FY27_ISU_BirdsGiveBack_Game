@@ -1,10 +1,10 @@
 # Reggie's Wild West Adventure
 
-A pixel-art treasure-hunt adventure starring Reggie Redbird as a daring explorer, racing across the Illinois State University campus — dodging hazards, finding clues, and outrunning a giant boulder in search of the greatest treasure of all.
+A pixel-art treasure-hunt adventure starring Reggie Redbird as a daring explorer, racing across the Illinois State University campus - dodging hazards, finding clues, and outrunning a giant boulder in search of the greatest treasure of all.
 
 **The treasure? Our donors.** Made for Birds Give Back Day FY27, the game celebrates the generosity of the Redbird community: every gift is a treasure that makes Illinois State stronger.
 
-**Play:** https://YOUR-USERNAME.github.io/reggie-wild-west/
+
 
 ## The run
 Five levels, ordered like the real campus map:
@@ -32,7 +32,7 @@ At the end, enter a 5-letter word to save your score to the leaderboard.
 
 ## Embedding
 ```html
-<iframe src="https://YOUR-USERNAME.github.io/reggie-wild-west/"
+<iframe src="https://chaitanya-kante.github.io/FY27_ISU_BirdsGiveBack_Game/"
         title="Reggie's Wild West Adventure – browser game"
         style="width:100%; aspect-ratio:16/9; border:0;"
         allow="autoplay; fullscreen" allowfullscreen></iframe>
