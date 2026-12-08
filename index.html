@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a0d08">
+<title>Reggie's Wild West Adventure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root { --red:#ce1126; --red-dk:#7d0a17; --cream:#fbf1de; --gold:#f5c542; --navy:#1b2a57; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #1a0d08; overflow: hidden; overscroll-behavior: none; }
+  body {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    font-family: 'Press Start 2P', monospace; color: var(--cream);
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  }
+  #stage {
+    position: relative; overflow: hidden; container-type: size; background: #3561b9; touch-action: none;
+    width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16));
+    width: min(100vw, calc(100dvh * 16 / 9)); height: min(100dvh, calc(100vw * 9 / 16));
+  }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+
+  .px { font-family: 'Press Start 2P', monospace; line-height: 1.4; margin: 0; }
+  .shadow { text-shadow: .25cqw .25cqw 0 var(--red-dk); }
+  .title {
+    background: linear-gradient(180deg, #ffe08a 0%, #f7a13a 45%, #e2472c 72%, #ce1126 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(.4cqw .4cqw 0 var(--navy));
+  }
+
+  #hud {
+    position: absolute; top: 2.2cqh; left: 2.5cqw; right: 2.5cqw;
+    display: flex; justify-content: space-between; font-size: 1.9cqw; pointer-events: none;
+  }
+  #hud b { color: var(--gold); font-weight: normal; }
+  #mute {
+    position: absolute; right: 2cqw; bottom: 2cqh; padding: .6cqw; line-height: 0;
+    background: rgba(26,13,8,.55); color: var(--cream); border: 1px solid rgba(251,241,222,.35); cursor: pointer;
+  }
+
+  #banner {
+    position: absolute; left: 0; right: 0; top: 17cqh; text-align: center; pointer-events: none; opacity: 0;
+  }
+  #banner.show { animation: banner 3s ease-out forwards; }
+  #banner .name { font-size: 3.4cqw; }
+  #banner .tag { font-size: 1.5cqw; color: var(--cream); margin-top: 1cqh; }
+  @keyframes banner { 0% { opacity: 0; transform: translateY(-2cqh); } 12%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+  .overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1.7cqh; text-align: center; padding: 3cqh 4cqw; overflow: auto;
+    background: linear-gradient(180deg, rgba(40,14,6,.45), rgba(40,14,6,.82));
+  }
+  .overlay[hidden], #hud[hidden] { display: none; }
+  .eyebrow { font-size: 1.5cqw; color: var(--gold); }
+  .t1 { font-size: 6.5cqw; }
+  .t2 { font-size: 3.9cqw; }
+  .sub {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 1.85cqw; line-height: 1.5; max-width: 66cqw; color: rgba(251,241,222,.92); margin: 0;
+  }
+  .blink { font-size: 2cqw; color: var(--gold); animation: blink 1.1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  #entryForm { display: contents; }
+  .big { font-size: 4.6cqw; }
+  .stat { font-size: 2.6cqw; }
+  .small { font-size: 1.4cqw; color: rgba(251,241,222,.85); }
+  .prompt { font-size: 1.8cqw; color: var(--gold); }
+  #word {
+    font-family: 'Press Start 2P', monospace; font-size: 5cqw; width: 7.5ch; padding: .6cqw 0 .6cqw .5ch;
+    letter-spacing: .5ch; text-align: center; text-transform: uppercase;
+    color: var(--cream); background: rgba(26,13,8,.5); border: none; border-bottom: .5cqw solid var(--gold);
+    outline: none; user-select: text; -webkit-user-select: text;
+  }
+  #word:focus { background: rgba(26,13,8,.75); }
+  #word.shake { animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-1cqw); } 75% { transform: translateX(1cqw); } }
+  .err { font-size: 1.4cqw; color: #ff8a7a; min-height: 1.4em; }
+  .btn {
+    font-size: 2.1cqw; padding: 1.3cqw 3cqw; cursor: pointer; border: none;
+    background: var(--gold); color: #3a2405; box-shadow: 0 .5cqw 0 #a9791f;
+  }
+  .btn:active { transform: translateY(.4cqw); box-shadow: 0 .1cqw 0 #a9791f; }
+  #mute svg { width: max(16px, 2.6cqw); height: auto; display: block; }
+  .btn:focus-visible, #mute:focus-visible { outline: 2px solid var(--cream); }
+
+  .brand { font-size: 2.6cqw; }
+  .brand span { color: var(--gold); }
+  .boardHead { font-size: 1.5cqw; color: var(--gold); }
+  .board { list-style: none; padding: 0; margin: 0; width: min(56cqw, 100%); font-size: 1.7cqw; }
+  .board li { display: grid; grid-template-columns: 1fr 2fr 2fr; padding: .8cqw 1.2cqw; margin-bottom: .45cqw; background: rgba(206,17,38,.28); }
+  .board li.me { background: rgba(245,197,66,.38); }
+  .board li span:first-child { color: var(--gold); text-align: left; }
+  .board li span:last-child { text-align: right; }
+
+  /* touch controls: below the stage in portrait, over the corners in landscape */
+  #touch { display: none; }
+  @media (pointer: coarse) {
+    #touch { display: flex; justify-content: space-between; width: 100%; padding: 0 16px; }
+    #touch button {
+      width: 84px; height: 84px; border-radius: 50%; touch-action: none; cursor: pointer;
+      font-family: 'Press Start 2P', monospace; font-size: 11px; line-height: 1.6;
+      color: var(--cream); background: rgba(206,17,38,.75); border: 3px solid var(--cream); box-shadow: 0 4px 0 var(--red-dk);
+    }
+    #touch button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--red-dk); }
+    body[data-state="entry"] #touch, body[data-state="result"] #touch { visibility: hidden; }
+  }
+  @media (pointer: coarse) and (orientation: landscape) {
+    #touch { position: fixed; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); pointer-events: none; }
+    #touch button { pointer-events: auto; width: 68px; height: 68px; opacity: .7; }
+  }
+</style>
+</head>
+<body data-state="title">
+<div id="stage">
+  <canvas id="game" aria-label="Reggie's Wild West Adventure game"></canvas>
+
+  <div id="hud" class="px shadow" hidden>
+    <span>SCORE <b id="hScore">0</b></span>
+    <span>BEST <b id="hBest">0</b></span>
+  </div>
+  <div id="banner"><p class="px title name" id="bName"></p><p class="px tag shadow" id="bTag"></p></div>
+  <button id="mute" aria-label="Mute sound"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+    <path d="M1 5h3l4-4h1v14H8l-4-4H1z"/><g id="iconOn"><path d="M11 6h1v4h-1zM13 4h1v8h-1z"/></g><g id="iconOff"><path d="M10 5h1v1h1v1h1V6h1V5h1v1h-1v1h-1v1h1v1h1v1h-1v1h-1v-1h-1v1h-1v-1h-1V9h1V8h-1V7h-1V6h1z"/></g></svg></button>
+
+  <section class="overlay" id="scrTitle">
+    <p class="px eyebrow">&copy; ILLINOIS STATE UNIVERSITY &middot; BIRDS GIVE BACK DAY FY27</p>
+    <h1 class="px title"><span class="t1">REGGIE'S</span><br><span class="t2">WILD WEST ADVENTURE</span></h1>
+    <p class="sub">5 levels across the real campus map: ride up the Quad past Cook Hall, ring the Old Main Bell, hunt clues in Milner, stock up at Bone,
+      head west to the Redbird Adventure Center, outrun the giant boulder and find the treasure hidden in Hancock Stadium!<br>
+      <b>Space / &uarr;</b> jump (hold = higher) &middot; <b>&darr;</b> duck / fast-fall &middot; <b>M</b> mute &middot; tap to jump</p>
+    <p class="px blink">PRESS SPACE OR TAP TO RIDE</p>
+  </section>
+
+  <section class="overlay" id="scrEntry" hidden>
+    <form id="entryForm" novalidate>
+      <h2 class="px title big" id="eTitle">REGGIE RUN COMPLETE!</h2>
+      <p class="px stat shadow">FINAL SCORE: <span id="eScore">0</span></p>
+      <p class="px small" id="eStats"></p>
+      <label class="px prompt" for="word">ENTER YOUR 5-LETTER WORD:</label>
+      <input id="word" maxlength="5" autocomplete="off" autocorrect="off" autocapitalize="characters"
+             spellcheck="false" enterkeyhint="done" aria-describedby="err">
+      <p id="err" class="px err" role="alert"></p>
+      <button class="px btn" type="submit">SUBMIT SCORE</button>
+    </form>
+  </section>
+
+  <section class="overlay" id="scrResult" hidden>
+    <h2 class="px title" style="font-size:4.5cqw" id="rTitle">THE END</h2>
+    <p class="px small" id="rSub"></p>
+    <p class="px brand shadow">SCORE SAVED: <span id="rWord">HOWDY</span> &mdash; <span id="rScore">0</span></p>
+    <p class="px boardHead" id="boardHead">TOP TREASURE HUNTERS</p>
+    <ol id="board" class="px board"></ol>
+    <button class="px btn" id="againBtn">PLAY AGAIN</button>
+  </section>
+</div>
+<div id="touch"><button id="bDuck" aria-label="Duck">&#9660;<br>DUCK</button><button id="bJump" aria-label="Jump">&#9650;<br>JUMP</button></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+     CONFIG: tune the game here
+     ===================================================================== */
+  const W = 320, H = 180, HORIZON = 142, GROUND = 160;
+  const GRAV = 1100, JUMP_V = -330, JUMP_CUT = -140, FAST_FALL = 2200;
+  const START_LIVES = 3, MAX_LIVES = 5, INVULN = 1.0;
+  const LEVEL_END = 7600;           // world x of the Hancock Stadium gate
+  const MID_P = 0.35, NEAR_P = 0.8; // parallax factors
+
+  // Optional shared leaderboard. Leave '' to keep scores in the player's browser only.
+  // See reggie-scores-apps-script.gs for a free Google Sheets endpoint.
+  const SCORE_ENDPOINT = '';
+
+  // Optional audio files. Leave '' to use the built-in chiptune synth.
+  const AUDIO_FILES = {
+    music: '', jump: '', collect: '', clue: '', powerup: '', hit: '', fall: '',
+    bell: '', checkpoint: '', submit: '', victory: '', error: '', start: '', rumble: '', crash: ''
+  };
+
+  const SECTIONS = [
+    // 5 levels in real campus-map order (see ROUTE); the Old Main Bell sits on the north side of the Quad
+    { id: 'quad',      name: 'THE QUAD',                 tag: 'COOK HALL AND THE OLD MAIN BELL',   start: 0 },
+    { id: 'milner',    name: 'MILNER LIBRARY',           tag: 'NORTH OF THE QUAD - FIND THE CLUES', start: 1500 },
+    { id: 'bone',      name: 'BONE STUDENT CENTER',      tag: 'STOCK UP BEFORE THE TRAIL WEST',    start: 3000 },
+    { id: 'adventure', name: 'REDBIRD ADVENTURE CENTER', tag: 'OUT WEST ON GREGORY STREET',        start: 4500 },
+    { id: 'stadium',   name: 'HANCOCK STADIUM',          tag: 'PAST HORTON TO THE HIDDEN TREASURE',   start: 6200 }
+  ];
+  const CHECKPOINTS = [{ x: 1380, kind: 'bell' }, { x: 4600, kind: 'flag' }, { x: 6280, kind: 'flag' }];
+  const FIXED_PICKUPS = [{ x: 3500, kind: 'heart', y: GROUND - 36 }, { x: 5500, kind: 'heart', y: GROUND - 40 }];
+
+  /* =====================================================================
+     HELPERS + STORAGE
+     ===================================================================== */
+  const $ = id => document.getElementById(id);
+  const cv = $('game'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+  const stage = $('stage'), word = $('word'), err = $('err');
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = a => a[Math.random() * a.length | 0];
+  const mod = (a, n) => ((a % n) + n) % n;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const fmt = n => Math.floor(n).toLocaleString('en-US');
+  const cnv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+  const KEY = { board: 'rwwa-board', history: 'rwwa-history', best: 'rwwa-best', current: 'rwwa-current',
+                last: 'rwwa-last', muted: 'rwwa-muted' };
+  const store = {
+    get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const VALID = /^[A-Z]{5}$/;
+  const DEFAULT_BOARD = [['HOWDY', 15000], ['RODEO', 12000], ['SPURS', 9000], ['LASSO', 6000], ['BIRDS', 3000]]
+    .map(([w, s]) => ({ word: w, score: s }));
+  const cleanBoard = b => Array.isArray(b) ? b.filter(e => e && VALID.test(e.word) && Number.isFinite(e.score)) : [];
+  let board = cleanBoard(store.get(KEY.board, null));
+  if (!board.length) board = DEFAULT_BOARD;
+  let best = Number(store.get(KEY.best, 0)) || 0;
+  let muted = !!store.get(KEY.muted, false);
+
+  /* =====================================================================
+     AUDIO: synth fallback, file override via AUDIO_FILES
+     ===================================================================== */
+  let ac = null;
+  function audio() {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      return ac;
+    } catch (e) { return null; }
+  }
+  function tone(f0, f1, dur, type, vol, delay = 0) {
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  const notes = (list, type, vol, step, dur) => list.forEach((f, i) => tone(f, f, dur || step, type, vol, i * step));
+  const SYNTH = {
+    jump:       () => tone(300, 620, .12, 'square', .05),
+    collect:    () => notes([988, 1319], 'square', .05, .07),
+    clue:       () => notes([659, 784, 988], 'triangle', .08, .07),
+    powerup:    () => notes([523, 659, 784, 1046], 'square', .05, .06),
+    hit:        () => tone(220, 50, .4, 'sawtooth', .08),
+    rumble:     () => tone(70, 40, .9, 'sawtooth', .06),
+    crash:      () => { tone(200, 30, .6, 'sawtooth', .1); tone(90, 30, .8, 'square', .06, .05); },
+    fall:       () => tone(700, 80, .7, 'triangle', .09),
+    bell:       () => [1, 2, 2.76, 5.4].forEach((m, i) => tone(523 * m, 523 * m, 2 / (i + 1), 'sine', .14 / (i + 1))),
+    checkpoint: () => notes([784, 988, 1175], 'square', .05, .09),
+    submit:     () => notes([523, 784, 1046], 'triangle', .09, .08, .18),
+    victory:    () => notes([392, 523, 659, 784, 659, 784, 1046], 'square', .06, .13, .2),
+    error:      () => tone(170, 110, .2, 'square', .05),
+    start:      () => tone(440, 880, .2, 'triangle', .08)
+  };
+  function sfx(name) {
+    if (muted) return;
+    if (AUDIO_FILES[name]) { try { new Audio(AUDIO_FILES[name]).play(); } catch (e) {} return; }
+    try { SYNTH[name](); } catch (e) {}
+  }
+
+  // Cowboy "boom-chick" loop: bass on beats, chick on off-beats, galloping melody in G.
+  const Music = {
+    on: false, step: 0, next: 0, timer: 0, el: null,
+    MEL: [67,0,71,74, 76,0,74,71, 69,0,71,69, 67,0,64,0, 67,0,71,74, 76,0,79,76, 74,0,71,69, 67,0,0,0],
+    BASS: [43, 50, 43, 50, 48, 55, 50, 45],
+    start() {
+      if (this.on || muted) return;
+      if (AUDIO_FILES.music) {
+        this.el = this.el || Object.assign(new Audio(AUDIO_FILES.music), { loop: true, volume: .5 });
+        this.el.play().catch(() => {}); this.on = true; return;
+      }
+      const a = audio(); if (!a) return;
+      this.on = true; this.next = a.currentTime + .05;
+      this.timer = setInterval(() => this.tick(), 50);
+    },
+    stop() { this.on = false; clearInterval(this.timer); if (this.el) this.el.pause(); },
+    tick() {
+      const hz = n => 440 * Math.pow(2, (n - 69) / 12), s8 = 60 / 140 / 2;
+      while (this.next < ac.currentTime + .2) {
+        const i = this.step, t = this.next - ac.currentTime;
+        if (i % 4 === 0) tone(hz(this.BASS[(i >> 2) % 8]), hz(this.BASS[(i >> 2) % 8]), .22, 'triangle', .07, t);
+        if (i % 4 === 2) tone(1800, 1200, .04, 'square', .012, t);
+        if (this.MEL[i]) tone(hz(this.MEL[i]), hz(this.MEL[i]), s8 * .9, 'square', .025, t);
+        this.step = (i + 1) % 32; this.next += s8;
+      }
+    }
+  };
+
+  /* =====================================================================
+     PIXEL ART: font, sprites, pre-rendered scenery
+     ===================================================================== */
+  const FONT = 'A25755B65656C34443D65556E74647F74644G34553H55755I72227J11152K55655L44447M57755N65555O25552P65644Q25563R65655S34216T72222U55557V55552W55775X55255Y55222Z71247' +
+               '075557126227261247361216455711574616634652771222825252925316+02720!22202,00012-00700.00002';
+  const GLYPH = {};
+  for (let i = 0; i < FONT.length; i += 6) GLYPH[FONT[i]] = [...FONT.slice(i + 1, i + 6)].map(Number);
+  function text(c, s, x, y, color) {
+    c.fillStyle = color;
+    for (const ch of s) {
+      const g = GLYPH[ch];
+      if (g) g.forEach((bits, r) => { for (let k = 0; k < 3; k++) if (bits & (4 >> k)) c.fillRect(x + k, y + r, 1, 1); });
+      x += 4;
+    }
+  }
+  const textW = s => s.length * 4 - 1;
+
+  const PAL = {
+    K: '#1a0f0a', R: '#d2232a', r: '#8f1319', Y: '#f5c518', W: '#fbf1de', H: '#7a4520', h: '#3d1f0c',
+    B: '#5a2e12', V: '#a8702f', G: '#3f8f3a', g: '#7cc85a', F: '#e8434a', T: '#c49a5a', t: '#7a5a30',
+    D: '#3a2a3a', P: '#d98a8a', A: '#e3c05a', a: '#b8943a', N: '#8a5a2b', n: '#4a2a16', M: '#4a2c1c',
+    U: '#3c6fd1', s: '#e0a878', j: '#34508a', b: '#3a2210', c: '#3c6fd1'
+  };
+  function sprite(rows, outline, pal) {
+    const P = pal ? Object.assign({}, PAL, pal) : PAL;
+    const o = outline ? 1 : 0, w = Math.max(...rows.map(r => r.length)) + 2 * o, h = rows.length + 2 * o;
+    const c = cnv(w, h), x = c.getContext('2d');
+    const at = (i, j) => P[(rows[j] || '')[i]];
+    if (o) {
+      x.fillStyle = P.K;
+      for (let j = -1; j <= rows.length; j++) for (let i = -1; i < w; i++)
+        if (!at(i, j) && (at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1))) x.fillRect(i + 1, j + 1, 1, 1);
+    }
+    rows.forEach((row, j) => [...row].forEach((ch, i) => { if (P[ch]) { x.fillStyle = P[ch]; x.fillRect(i + o, j + o, 1, 1); } }));
+    return c;
+  }
+  const flip180 = rows => rows.slice().reverse().map(r => [...r].reverse().join(''));
+  function edit(rows, edits) { const a = rows.map(r => [...r]); for (const [x, y, ch] of edits) a[y][x] = ch; return a.map(r => r.join('')); }
+  // draw helper for procedural art: art(w, h, (r, x) => r(color, x, y, w, h))
+  function art(w, h, fn) {
+    const c = cnv(w, h), x = c.getContext('2d');
+    fn((col, X, Y, Wd, Ht) => { x.fillStyle = col; x.fillRect(X, Y, Wd, Ht); }, x);
+    return c;
+  }
+  function bricks(r, dark, x0, y0, w, h) {
+    for (let y = y0 + 2; y < y0 + h; y += 3) {
+      r(dark, x0, y, w, 1);
+      for (let x = x0 + ((y / 3 | 0) % 2) * 3; x < x0 + w; x += 6) r(dark, x, y - 2, 1, 2);
+    }
+  }
+
+  // --- Reggie: cowboy hat, crest, mask, bandana, vest with sheriff star, buckle, boots ---
+  const REG_TOP = [
+    '........KKKKK.......',
+    '.......KHHHHHK......',
+    '..rK...KHHHHHK......',
+    '.rRRK..KhhhhhK......',
+    '..rRRKKKKKKKKKKKK...',
+    '...KHHHHHHHHHHHHHK..',
+    '....KKRRRRRRRRKKK...',
+    '....KRRRRRRKKKWK....',
+    '....KRRRRRKKKKKYYY..',
+    '....KRRRRRRKKYYYYYY.',
+    '....KRRRRRRRRYYYK...',
+    '.....KRRRRRRRRK.....',
+    '....KWWWWWWWWWWK....',
+    '...KRKWWWWWWWWKRK...',
+    '..KRRVVKWWWWKVVRRK..',
+    '..KRrVYVKWWKVVVrRK..',
+    '..KRrVVVVVVVVVVrRK..',
+    '...KKVVVVVVVVVVKK...',
+    '....KhhhhhYhhhhK....'
+  ];
+  // raised wing (cheer / falling / victory)
+  const REG_CHEER = edit(REG_TOP, [[2,6,'K'],[1,7,'K'],[2,7,'R'],[3,7,'K'],[1,8,'K'],[2,8,'R'],[3,8,'K'],[1,9,'K'],[2,9,'r'],[3,9,'K'],
+                                   [1,10,'K'],[2,10,'r'],[3,10,'K'],[2,11,'K'],[3,11,'r'],[4,12,'r'],[4,15,'R'],[4,16,'R']]);
+  const REG_HURT = edit(REG_TOP, [[14,7,'K'],[13,7,'W'],[15,9,'K'],[16,9,'K']]);
+  const LEGS_STRIDE = ['....KBBK...KBBK.....', '...KBBK.....KBBK....', '..KBBBBK....KBBBBK..', '..KKKKKK....KKKKKK..'];
+  const LEGS_PASS   = ['.....KBBBBBK........', '......KBBBK.........', '.....KBBBBBBK.......', '.....KKKKKKKK.......'];
+  const LEGS_JUMP   = ['....KBBK..KBBK......', '...KBBBK.KBBBBK.....', '...KKKKK.KKKKKK.....', '....................'];
+  const LEGS_DANGLE = ['....KBBK..KBBK......', '....KBBK..KBBK......', '...KBBBK.KBBBK......', '...KKKKK.KKKKK......'];
+
+  const CACTUS_S = ['...GG....', '..GgGG...', 'G.GgGG...', 'GgGgGG.G.', '.GGgGGgG.', '..GgGGG..', '..GgGG...', '..GgGG...', '..GgGG...', '..GgGG...', '..GgGG...'];
+  const TUMBLE = ['...TTTT..', '.TT.t.TT.', 'T.tTT.t.T', 'TT.t.TTtT', 'T.T.tt.TT', 'T.tT..tTT', '.T.tTT.T.', '..TT.tTT.', '...TTTT..'];
+  const BARREL = ['...NNNN...', '.NNnNNnNN.', '.NnNNnNNN.', 'NNNNNNNNNN', 'nnnnnnnnnn', 'NNNNNNNNNN', 'NNNNNNNNNN', '.NNnNNNnN.', '.NNNNnNNN.', '...NNNN...'];
+  const BULL_TOP = ['W...................', '.WW....MMMMMMMMM....', '..MMMMMMMMMMMMMMMM..', '.MKMMMMMMMMMMMMMMMMn', 'MMMMMMMMMMMMMMMMMM.n', '.MMMMMMMMMMMMMMMMM..'];
+  const NPC = ['..hhh..', '.hhhhh.', 'hhhhhhh', '..sss..', '..sss..', '..cWc..', '.ccccc.', 's.ccc.s', '..ccc..', '..jjj..', '..j.j..', '.bb.bb.'];
+  const NPC_WAVE = edit(NPC, [[6,3,'s'],[6,4,'s'],[6,5,'s'],[6,7,'.']]);
+
+  const S = {
+    run0: sprite(REG_TOP.concat(LEGS_STRIDE)),
+    run1: sprite(REG_TOP.concat(LEGS_PASS)),
+    jump: sprite(REG_TOP.concat(LEGS_JUMP)),
+    fall: sprite(REG_CHEER.concat(LEGS_DANGLE)),
+    duck: sprite(REG_TOP.slice(0, 13).concat(REG_TOP.slice(17), LEGS_PASS.slice(2))),
+    cheer0: sprite(REG_CHEER.concat(LEGS_STRIDE)),
+    cheer1: sprite(REG_CHEER.concat(LEGS_PASS)),
+    hurt: sprite(REG_HURT.concat(LEGS_JUMP)),
+
+    cactusS: sprite(CACTUS_S, true),
+    cactusP: sprite(CACTUS_S.map(r => r + r), true),
+    cactusT: sprite(['....F......', '...GGG.....', '...GgG.....', '...GgG.....', 'G..GgG.....', 'Gg.GgG..G..', 'Gg.GgG..gG.',
+                     'GggGgG..gG.', '.GGGgG.GgG.', '...GgGGGGG.', '...GgGGG...', '...GgG.....', '...GgG.....', '...GgG.....',
+                     '...GgG.....', '...GgG.....', '...GgG.....'], true),
+    hay: sprite(['..AAAAAAAAAA..', '.AaAAaAAAaAAA.', 'AAAAAAAAAAAAAA', 'AaAAAaAAAAaAAA', 'nnnnnnnnnnnnnn', 'AAAAAAaAAAAAaA', 'AAaAAAAAAAAAAA', '.AAAAAaAAAAAA.', '..AAAAAAAAAA..'], true),
+    tumble: sprite(TUMBLE, true), tumbleB: sprite(flip180(TUMBLE), true),
+    barrel: sprite(BARREL, true), barrelB: sprite(flip180(BARREL), true),
+    rbarrel: sprite(['.RRRRRRR.', 'RRRRRRRRR', 'WWWWWWWWW', 'RRRRRRRRR', 'RRRRRRRRR', 'WWWWWWWWW', 'RRRRRRRRR', 'RRRRRRRRR', 'WWWWWWWWW', 'RRRRRRRRR', 'RRRRRRRRR', '.RRRRRRR.'], true),
+    vultA: sprite(['.DD...........DD', '..DDD.......DDD.', '...DDDD...DDDD..', '..PPDDDDDDDDD...', '.YPPDDDDDDD.....', '......DDDDD.....'], true),
+    vultB: sprite(['................', '................', '..PPDDDDDDDDD...', '.YPPDDDDDDDDDD..', '...DDD.....DDDD.', '..DD..........DD'], true),
+    books: sprite(['..UUUUUUU.', '..UWWWWWU.', '.RRRRRRRR.', '.RYYYYYYR.', 'GGGGGGGG..', 'GYGGGGGG..', '..NNNNNNNN', '..NNNNNNNN', '.UUUUUUUU.', '.UWWWWWWU.', 'RRRRRRRRR.', 'RRRRRRRRR.'], true),
+    bookA: sprite(['W........W', 'WW......WW', '.WWU..UWW.', '..WWUUWW..', '...UUUU...', '....UU....'], true),
+    bookB: sprite(['..........', '..........', 'WWWWUUWWWW', '.WWWUUWWW.', '...UUUU...', '....UU....'], true),
+    bullA: sprite(BULL_TOP.concat(['..MM.MM.......MM.MM.', '..MM..MM.....MM...MM']), true),
+    bullB: sprite(BULL_TOP.concat(['...MMMM.......MMMM..', '...M..M.......M..M..']), true),
+    wall: art(14, 28, r => {
+      r('#1a0f0a', 0, 0, 14, 28); r('#8a6a4a', 1, 1, 12, 27); r('#a8845a', 1, 1, 12, 1);
+      const holds = ['#e8434a', '#f5c518', '#3c6fd1', '#7cc85a'];
+      for (let y = 3; y < 26; y += 4) for (let x = 2 + (y % 8 ? 0 : 3); x < 12; x += 6) r(holds[(x + y) % 4], x, y, 2, 2);
+    }),
+
+    star: sprite(['...Y...', '..YYY..', 'YYYWYYY', '.YYYYY.', '..YYY..', '.YY.YY.', 'YY...YY'], true),
+    clue: sprite(['.WWWWW.', 'WTTTTTW', '.WtttW.', '.WWWWW.', '.WtttW.', '.WWRWW.', '.WWWWW.', 'WTTTTTW'], true),
+    heart: sprite(['.RR.RR.', 'RRWRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...'], true),
+    bell: sprite(['....YY....', '...YYYY...', '..YYYYYY..', '..YYWYYY..', '..YYYYYY..', '.YYYYYYYY.', '.YYYYYYYY.', 'YYYYYYYYYY', '....tt....'], true,
+                 { Y: '#c8923a', W: '#f0d080', t: '#5a3a22' })
+  };
+  const npcSet = (hat, shirt) => [sprite(NPC, true, { h: hat, c: shirt }), sprite(NPC_WAVE, true, { h: hat, c: shirt })];
+  const NPCS = [npcSet('#7a4520', '#3c6fd1'), npcSet('#3d1f0c', '#e8e0d0'), npcSet('#c9a36a', '#4f8a3a'), npcSet('#1a0f0a', '#ce1126')];
+
+  // --- Sky (static) ---
+  const sky = cnv(W, H);
+  (() => {
+    const x = sky.getContext('2d');
+    const bands = ['#2b4fa8', '#3561b9', '#4676c9', '#5f8fd6', '#86ade0', '#c9c6c8', '#f2b27a', '#f59a5c'];
+    const bh = Math.ceil(HORIZON / bands.length);
+    bands.forEach((c, i) => {
+      x.fillStyle = c; x.fillRect(0, i * bh, W, bh + 2);
+      if (i) {
+        for (let p = 0; p < W; p += 2) x.fillRect(p + (i & 1), i * bh - 1, 1, 1);
+        for (let p = 0; p < W; p += 4) x.fillRect(p + 1, i * bh - 2, 1, 1);
+      }
+    });
+    const disc = (cx, cy, r, c) => { x.fillStyle = c; for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); x.fillRect(cx - w, cy + dy, w * 2, 1); } };
+    disc(270, HORIZON - 26, 18, '#f9c77e'); disc(270, HORIZON - 26, 14, '#fff1b8');
+  })();
+
+  function makeCloud(w) {
+    return art(w, 12, r => {
+      r('#fdf6ec', 2, 6, w - 4, 5); r('#fdf6ec', 0, 8, w, 3);
+      for (let i = 3; i < w - 8; i += rnd(5, 9) | 0) { const bw = rnd(6, 12) | 0, bh = rnd(3, 7) | 0; r('#fdf6ec', i, 6 - bh, bw, bh + 1); }
+      r('#c9d8f0', 1, 10, w - 2, 1);
+    });
+  }
+  const clouds = [[20, 14, 40], [150, 32, 28], [250, 8, 52], [380, 24, 34]].map(([x, y, w]) => ({ x, y, img: makeCloud(w), w }));
+
+  function makeMesas(L, hMin, hMax) {
+    const out = []; let x = 0;
+    while (x < L - 40) { const w = rnd(50, 120) | 0; out.push({ x, w, h: rnd(hMin, hMax) | 0 }); x += w + rnd(10, 60); }
+    return out;
+  }
+  const mesasFar = makeMesas(560, 10, 22), mesasNear = makeMesas(460, 16, 30);
+
+  // Watterson Towers: two brutalist concrete towers (28 stories) joined by breezeways, exaggerated for the skyline.
+  // Bands every 20px mark its "houses" (5 floors each).
+  const watterson = art(64, 132, r => {
+    const tower = (x0, top) => {
+      r('#a7a9b8', x0, top, 24, 132 - top);
+      for (let y = top + 4; y < 130; y += 3) r('#6f7390', x0 + 2, y, 20, 1);
+      for (let x = x0 + 2; x < x0 + 23; x += 4) r('#c4c6d2', x, top + 2, 1, 130 - top);
+      for (let y = top + 22; y < 130; y += 20) r('#8a8da3', x0, y, 24, 2);
+      r('#8a8da3', x0 - 1, top, 26, 3);
+    };
+    tower(4, 14); tower(36, 4);
+    for (let y = 36; y < 130; y += 20) r('#8a8da3', 28, y, 8, 2);
+  });
+
+  /* ---- Landmarks (mid layer): stylized ISU buildings ---- */
+  const LANDMARK = {
+    quad: () => art(74, 46, r => {
+      r('#6b4423', 5, 10, 5, 36); r('#6b4423', 64, 10, 5, 36);
+      r('#4a2a16', 0, 8, 74, 4); r('#4a2a16', 3, 4, 68, 4);
+      r('#f3e3c0', 15, 13, 44, 11);
+      r('#ce1126', 5, 0, 8, 4); r('#ce1126', 64, 0, 8, 4);
+      r('#f5c542', 12, 14, 2, 3); r('#f5c542', 60, 14, 2, 3);
+    }, ), // text added below
+    cook: () => art(100, 76, (r, x) => {
+      r('#a8453a', 10, 22, 80, 54); bricks(r, '#8f3a30', 10, 22, 80, 54);
+      r('#963c32', 2, 10, 18, 66); r('#963c32', 80, 10, 18, 66);
+      for (let i = 0; i < 5; i++) { r('#963c32', 2 + i * 4, 6, 2, 4); r('#963c32', 80 + i * 4, 6, 2, 4); }
+      r('#a8453a', 36, 8, 28, 16); for (let i = 0; i < 7; i++) r('#a8453a', 36 + i * 4, 4, 2, 4);
+      r('#d8c7a0', 10, 22, 80, 2); r('#d8c7a0', 2, 10, 18, 2); r('#d8c7a0', 80, 10, 18, 2); r('#d8c7a0', 36, 8, 28, 2); // limestone trim
+      r('#5a3a22', 49, 0, 1, 6); r('#ce1126', 50, 0, 6, 4);
+      r('#f3e3c0', 28, 26, 44, 15);
+      const win = (wx, wy) => { r('#d8c7a0', wx - 1, wy - 1, 7, 11); r('#2a1a12', wx, wy + 1, 5, 8); r('#2a1a12', wx + 1, wy, 3, 1); r('#f5d58a', wx + 1, wy + 3, 3, 3); };
+      [16, 34, 52].forEach(y => { win(8, y); win(86, y); });
+      [20, 30, 64, 74].forEach(wx => win(wx, 46));
+      r('#4a2a16', 30, 56, 40, 3); r('#4a2a16', 31, 59, 1, 17); r('#4a2a16', 68, 59, 1, 17);
+      r('#2a1a12', 44, 62, 12, 14); r('#c9a36a', 45, 66, 4, 6); r('#c9a36a', 51, 66, 4, 6);
+      text(x, 'COOK HALL', 33, 28, '#7d0a17'); text(x, 'SALOON', 39, 34, '#3a2410');
+    }),
+    // Bone Student Center: long red-brick building with a glass atrium; Braden Auditorium's tall block attached
+    bone: () => art(156, 52, (r, x) => {
+      r('#b86a50', 0, 4, 44, 48); r('#9a5540', 0, 4, 44, 3); for (let y = 12; y < 52; y += 6) r('#a65e47', 0, y, 44, 1);
+      r('#f3e3c0', 8, 12, 27, 9); text(x, 'BRADEN', 10, 14, '#7d0a17');
+      r('#a8453a', 44, 16, 112, 36); bricks(r, '#8f3a30', 44, 16, 112, 36); r('#d8c7a0', 44, 14, 112, 3);
+      for (let wx = 48; wx < 152; wx += 8) { if (wx > 82 && wx < 118) continue; r('#2a1a12', wx, 20, 5, 6); r('#f5d58a', wx + 1, 21, 3, 2); }
+      r('#6f9ad6', 86, 8, 30, 44); for (let gx = 86; gx < 116; gx += 5) r('#4a6fa8', gx, 8, 1, 44); for (let gy = 8; gy < 52; gy += 7) r('#4a6fa8', 86, gy, 30, 1);
+      r('#d8c7a0', 84, 6, 34, 3);
+      r('#f3e3c0', 62, 0, 79, 7); text(x, 'BONE STUDENT CENTER', 64, 1, '#7d0a17');
+      r('#4a2a16', 118, 34, 38, 3); r('#4a2a16', 119, 37, 1, 15); r('#4a2a16', 154, 37, 1, 15);  // Western porch
+      r('#7d0a17', 120, 27, 35, 7); text(x, 'SUPPLIES', 122, 28, '#fbf1de');
+      r('#8a5a2b', 124, 45, 5, 7); r('#8a5a2b', 130, 45, 5, 7); r('#6b4423', 144, 46, 9, 6);
+    }),
+    // Milner Library: large 1976 brown-brick block with deep window bands (purple glow = the mysterious archive)
+    milner: () => art(124, 66, (r, x) => {
+      r('#9a5a44', 4, 12, 116, 54);
+      r('#c9b8a0', 2, 9, 120, 4);
+      r('#86493a', 30, 0, 64, 10); text(x, 'MILNER LIBRARY', 35, 3, '#fbf1de');
+      for (let f = 0; f < 5; f++) {
+        const y = 17 + f * 8;
+        r('#2a1f3d', 8, y, 108, 5);
+        for (let wx = 11; wx < 114; wx += 9) r((wx + f * 2) % 4 ? '#b48cf0' : '#f5d58a', wx, y + 1, 4, 2);
+        for (let px = 8; px < 117; px += 9) r('#86493a', px, y, 2, 5);
+      }
+      r('#c9b8a0', 42, 56, 40, 2); r('#6f9ad6', 46, 58, 32, 8); r('#2a1f3d', 60, 58, 4, 8);
+    }),
+    // Redbird Adventure Center: lodge-style building beside its high ropes course
+    adventure: () => art(128, 74, (r, x) => {
+      [62, 92, 122].forEach(px => r('#6b4423', px, 14, 3, 60));
+      const rope = (x0, x1, y0) => { for (let k = 0; k <= x1 - x0; k++) r('#d9c27a', x0 + k, y0 + (Math.sin(k / (x1 - x0) * Math.PI) * 4 | 0), 1, 1); };
+      rope(65, 92, 28); rope(95, 122, 28); rope(65, 92, 44);
+      r('#4a2a16', 59, 36, 9, 2); r('#4a2a16', 89, 36, 9, 2); r('#4a2a16', 119, 36, 9, 2);
+      for (let gy = 50; gy < 72; gy += 3) r('#d9c27a', 95, gy, 27, 1);
+      for (let gx = 95; gx < 122; gx += 3) r('#d9c27a', gx, 50, 1, 22);
+      r('#6b4a32', 0, 48, 58, 26); for (let i = 2; i < 58; i += 3) r('#5a3c28', i, 50, 1, 24);
+      r('#3a2a22', 0, 44, 60, 4); r('#ce1126', 0, 44, 60, 1);
+      r('#9fc4e0', 5, 54, 14, 10); r('#9fc4e0', 38, 54, 15, 10); r('#2a1a12', 24, 58, 8, 16);
+      r('#6b4423', 26, 9, 2, 35);
+      r('#ce1126', 24, 0, 101, 9); text(x, 'REDBIRD ADVENTURE CENTER', 27, 2, '#fbf1de');
+    }),
+    stadium: () => art(18, 82, r => {
+      r('#6b6b78', 8, 12, 3, 70); r('#3a3a48', 1, 0, 16, 12);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) r('#fff6c0', 2 + i * 4, 1 + j * 5, 3, 4);
+    })
+  };
+  function quadGate() { const c = LANDMARK.quad(); text(c.getContext('2d'), 'THE QUAD', 21, 16, '#7d0a17'); return c; }
+
+  const makeTree = () => art(26, 34, r => {
+    r('#5a3a22', 11, 20, 4, 14);
+    r('#3f7a33', 3, 6, 20, 14); r('#3f7a33', 6, 2, 14, 20); r('#3f7a33', 1, 10, 24, 8);
+    r('#6aa84f', 7, 4, 6, 4); r('#6aa84f', 4, 10, 5, 3); r('#2c5a26', 12, 18, 12, 3);
+  });
+  const windmill = { w: 22, draw(sx, by) {
+    ctx.fillStyle = '#6b4423';
+    ctx.fillRect(sx + 6, by - 30, 2, 30); ctx.fillRect(sx + 14, by - 30, 2, 30);
+    for (let y = by - 26; y < by; y += 7) ctx.fillRect(sx + 6, y, 10, 1);
+    const hx = sx + 11, hy = by - 32;
+    ctx.fillStyle = '#e8e0d0';
+    if ((anim * 6 | 0) % 2) { ctx.fillRect(hx - 8, hy, 17, 1); ctx.fillRect(hx, hy - 8, 1, 17); }
+    else for (let k = -6; k <= 6; k++) { ctx.fillRect(hx + k, hy + k, 1, 1); ctx.fillRect(hx + k, hy - k, 1, 1); }
+    ctx.fillStyle = '#ce1126'; ctx.fillRect(hx - 1, hy - 1, 3, 3); ctx.fillRect(hx + 2, hy - 1, 7, 2);
+  } };
+
+  // Generic stylized campus hall: name sign, floors of windows, roof shape
+  function hall(name, o) {
+    const tw = textW(name), w = Math.max(o.w, tw + 10);
+    const bodyH = 11 + o.floors * 8, roofH = { flat: 2, hip: 7, gable: 9, barrel: 12, dome: 10 }[o.roof], towerH = o.tower ? 12 : 0;
+    const h = bodyH + roofH + towerH, top = h - bodyH;
+    return art(w, h, (r, x) => {
+      const curved = o.roof === 'barrel' || o.roof === 'dome';
+      for (let i = 0; i < roofH; i++) {
+        const f = (i + 1) / roofH, k = o.roof === 'dome' ? w * 0.35 : w / 2;
+        const inset = o.roof === 'gable' ? Math.round((1 - f) * (w / 2 - 1)) : o.roof === 'hip' ? (roofH - i) * 3
+                    : curved ? Math.round(w / 2 - k * Math.sqrt(1 - (1 - f) * (1 - f))) : 0;
+        r(curved ? '#8a8a96' : '#4a3a3a', inset, top - roofH + i, w - inset * 2, 1);
+      }
+      if (o.tower) {
+        const tx = w - 18;
+        r(o.color, tx, 5, 10, top - 4); r('#2a1a12', tx + 3, 8, 4, 5);
+        for (let i = 0; i < 6; i++) r('#4a3a3a', tx + 5 - i, i, i * 2, 1);
+      }
+      r(o.color, 0, top, w, bodyH);
+      if (o.trim) { bricks(r, 'rgba(0,0,0,.12)', 0, top, w, bodyH); r('#e8dcc0', 0, top, w, 2); }
+      if (o.band) r(o.band, 0, top + 2, w, 3);
+      const sx = (w - tw) >> 1;
+      r('#f3e3c0', sx - 2, top + 2, tw + 4, 8); text(x, name, sx, top + 4, '#7d0a17');
+      for (let f = 0; f < o.floors; f++) {
+        const y = top + 12 + f * 8;
+        if (o.ribbon) { r('#2a3448', 2, y, w - 4, 4); for (let wx = 4; wx < w - 4; wx += 6) r('#9fc4e0', wx, y + 1, 3, 2); }
+        else for (let wx = 4; wx < w - 6; wx += 7) {
+          r('#2a1a12', wx, y, 4, 5); r('#f5d58a', wx + 1, y + 2, 2, 2);
+          if (o.arched) { r(o.color, wx, y, 1, 1); r(o.color, wx + 3, y, 1, 1); }
+          if (o.trim) r('#e8dcc0', wx, y + 5, 4, 1);
+        }
+      }
+      const dx = (w >> 1) - 4;
+      r('#e8dcc0', dx - 1, h - 10, 10, 10); r('#2a1a12', dx, h - 9, 8, 9);
+    });
+  }
+  // Real buildings found next to each landmark on the ISU campus map (stylized, not exact)
+  const NEIGHBOR = {
+    fell:      () => hall('FELL HALL',          { w: 62, floors: 3, color: '#a8453a', trim: true, roof: 'hip' }),
+    edwards:   () => hall('EDWARDS HALL',       { w: 62, floors: 3, color: '#9a3f35', trim: true, roof: 'gable', arched: true, tower: true }),
+    schroeder: () => hall('SCHROEDER HALL',     { w: 72, floors: 3, color: '#c9b48a', roof: 'flat', ribbon: true }),
+    felmley:   () => hall('FELMLEY HALL',       { w: 66, floors: 3, color: '#a8453a', trim: true, roof: 'hip', arched: true }),
+    services:  () => hall('STUDENT SERVICES',   { w: 76, floors: 2, color: '#b05a44', roof: 'flat', ribbon: true }),
+    horton:    () => hall('HORTON FIELD HOUSE', { w: 84, floors: 2, color: '#a8453a', roof: 'barrel', ribbon: true }),
+    arena:     () => hall('REDBIRD ARENA',      { w: 96, floors: 2, color: '#c9b48a', roof: 'dome', ribbon: true, band: '#ce1126' })
+  };
+  // Scenery order follows the real campus map (maps.illinoisstate.edu): north up the Quad past Fell, Cook,
+  // Edwards and Schroeder; Felmley then Milner; Bone/Braden; out west to the Adventure Center on Gregory St;
+  // then back east past Horton Field House and Redbird Arena into Hancock Stadium.
+  const ROUTE = {
+    quad:      ['gate', 'tree', 'fell', 'cook', 'edwards', 'tree', 'schroeder'],
+    milner:    ['tree', 'felmley', 'tree', 'milner', 'tree'],
+    bone:      ['tree', 'bone', 'tree', 'services', 'tree'],
+    adventure: ['tree', 'windmill', 'adventure', 'tree', 'windmill', 'tree'],
+    stadium:   ['tree', 'horton', 'light', 'arena', 'light', 'tree', 'light']
+  };
+  const SCENERY = Object.assign({ gate: quadGate, tree: makeTree, windmill: () => windmill, light: LANDMARK.stadium }, LANDMARK, NEIGHBOR);
+
+  // --- Near background decor (fences, benches, NPCs...) ---
+  const DECOR_ART = {
+    fence: art(32, 10, r => { [0, 15, 30].forEach(x => r('#6b4423', x, 0, 2, 10)); r('#8a5a2b', 0, 2, 32, 2); r('#8a5a2b', 0, 6, 32, 2); }),
+    rodeo: art(32, 10, r => { [0, 15, 30].forEach(x => r('#e8e0d0', x, 0, 2, 10)); r('#ce1126', 0, 2, 32, 2); r('#e8e0d0', 0, 6, 32, 2); }),
+    bench: art(14, 7, r => { r('#8a5a2b', 0, 0, 14, 1); r('#8a5a2b', 0, 3, 14, 2); r('#4a2a16', 1, 5, 1, 2); r('#4a2a16', 12, 5, 1, 2); r('#4a2a16', 1, 1, 1, 2); r('#4a2a16', 12, 1, 1, 2); }),
+    lamp: art(5, 26, r => { r('#2a2a33', 2, 4, 1, 22); r('#f5d58a', 0, 1, 5, 3); r('#2a2a33', 0, 0, 5, 1); r('#2a2a33', 1, 25, 3, 1); }),
+    hitch: art(16, 8, r => { r('#6b4423', 1, 1, 2, 7); r('#6b4423', 13, 1, 2, 7); r('#8a5a2b', 0, 1, 16, 2); }),
+    trough: art(14, 6, r => { r('#6b4423', 0, 0, 14, 5); r('#6f9ad6', 1, 1, 12, 2); r('#4a2a16', 1, 5, 2, 1); r('#4a2a16', 11, 5, 2, 1); }),
+    wagon: art(26, 16, r => {
+      r('#f3e3c0', 4, 0, 18, 6); r('#d8c7a0', 4, 5, 18, 1); r('#8a5a2b', 2, 6, 22, 5);
+      [[3, 10], [17, 10]].forEach(([x, y]) => { r('#3a2210', x, y, 6, 6); r('#c9a36a', x + 2, y + 2, 2, 2); });
+    }),
+    crates: art(18, 10, (r, x) => { r('#8a5a2b', 0, 2, 9, 8); r('#8a5a2b', 9, 0, 9, 10); r('#4a2a16', 0, 5, 18, 1); r('#4a2a16', 9, 0, 1, 10); }),
+    hay: sprite(['..AAAAAA..', '.AaAAaAAA.', 'AAAAAAAAAA', 'nnnnnnnnnn', 'AAAaAAAAaA', '.AAAAAAAA.'], true),
+    rope: art(20, 26, r => { r('#6b4423', 2, 0, 2, 26); r('#6b4423', 16, 0, 2, 26); for (let k = 0; k < 13; k++) r('#d9c27a', 4 + k, 4 + (Math.sin(k / 12 * Math.PI) * 3 | 0), 1, 1); r('#4a2a16', 0, 12, 20, 2); })
+  };
+  const DECOR = {
+    quad: ['bench', 'lamp', 'fence', 'bench', 'lamp', 'npc'],
+    bone: ['npc', 'npc', 'npc', 'wagon', 'crates', 'hitch', 'trough'],
+    milner: ['lamp', 'bench', 'fence', 'npc'],
+    adventure: ['fence', 'rope', 'rope', 'fence'],
+    stadium: ['rodeo', 'rodeo', 'npc', 'npc', 'hay']
+  };
+
+  // Stadium facade: the finale gate at LEVEL_END (world layer)
+  const stadiumArt = art(220, 112, (r, x) => {
+    for (const lx of [4, 203]) { r('#6b6b78', lx + 5, 10, 3, 102); r('#3a3a48', lx, 0, 13, 10); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) r('#fff6c0', lx + 1 + i * 4, 1 + j * 4, 3, 3); }
+    r('#5a2a2a', 24, 20, 172, 34);
+    const fans = ['#ce1126', '#ce1126', '#fbf1de', '#f5c518', '#e0a878', '#3c6fd1'];
+    for (let y = 23; y < 52; y += 3) for (let fx = 26 + (y % 2); fx < 194; fx += 3) r(pick(fans), fx, y, 2, 2);
+    for (let i = 0; i < 21; i++) { const col = i % 2 ? '#f5c542' : '#ce1126'; r(col, 26 + i * 8, 15, 5, 2); r(col, 27 + i * 8, 17, 3, 1); r(col, 28 + i * 8, 18, 1, 1); }
+    // press box / club level above the east grandstand (2013 renovation)
+    r('#3a3a48', 70, 0, 80, 19); r('#6f9ad6', 72, 3, 76, 6); r('#9fc4e0', 72, 3, 76, 1);
+    r('#ce1126', 70, 11, 80, 6); text(x, 'ILLINOIS STATE', 83, 12, '#fbf1de');
+    r('#e8e0d0', 24, 52, 172, 2);
+    r('#a8453a', 24, 54, 172, 58); bricks(r, '#8f3a30', 24, 54, 172, 58);
+    r('#f3e3c0', 66, 60, 88, 20); r('#7d0a17', 66, 60, 88, 1); r('#7d0a17', 66, 79, 88, 1);
+    text(x, 'HANCOCK STADIUM', 81, 63, '#7d0a17'); text(x, 'TREASURE VAULT', 83, 71, '#3a2410');
+    text(x, 'GO REDBIRDS', 32, 90, '#fbf1de'); text(x, 'ILLINOIS STATE', 136, 90, '#fbf1de');
+    r('#1a0f0a', 96, 84, 28, 28); r('#1a0f0a', 99, 82, 22, 2); r('#1a0f0a', 102, 81, 16, 1);
+    r('#8a5a2b', 89, 86, 7, 26); r('#8a5a2b', 124, 86, 7, 26);
+  });
+
+  // The treasure in the stadium gate (Birds Give Back Day: the real treasure is our donors)
+  const chestBody = r => { r('#1a0f0a', 0, 8, 20, 10); r('#8a4a1e', 1, 9, 18, 8); r('#6b3714', 1, 13, 18, 1); r('#f5c518', 0, 8, 2, 10); r('#f5c518', 18, 8, 2, 10); r('#f5c518', 8, 9, 4, 4); r('#7d5a0a', 9, 11, 2, 1); };
+  const chestShut = art(20, 18, r => { chestBody(r); r('#1a0f0a', 0, 3, 20, 6); r('#ce1126', 1, 4, 18, 4); r('#f5c518', 0, 3, 2, 6); r('#f5c518', 18, 3, 2, 6); });
+  const chestOpen = art(20, 18, r => { chestBody(r); r('#fff6c0', 2, 6, 16, 3); r('#f5c518', 3, 5, 14, 2); r('#fff', 5, 5, 2, 1); r('#fff', 12, 6, 2, 1);
+    r('#1a0f0a', 0, 0, 20, 4); r('#ce1126', 1, 1, 18, 2); r('#f5c518', 0, 0, 2, 4); r('#f5c518', 18, 0, 2, 4); });
+
+  const bellArt = art(36, 40, (r, x) => {
+    r('#9e9cb2', 0, 28, 36, 12); r('#8c8aa0', 0, 28, 36, 1); r('#7d7a9c', 0, 34, 36, 1);
+    text(x, 'OLD MAIN', 3, 31, '#3a2a3a');
+    r('#4a2a16', 4, 4, 3, 24); r('#4a2a16', 29, 4, 3, 24);
+    r('#4a2a16', 2, 2, 32, 3); r('#ce1126', 0, 0, 36, 2);
+  });
+
+  /* ---- Build the level's scenery layers once ---- */
+  const secEnd = i => i + 1 < SECTIONS.length ? SECTIONS[i + 1].start : LEVEL_END + 600;
+  const midItems = [], nearItems = [];
+  (() => {
+    // spread each level's route evenly across the stretch of skyline seen during that level
+    SECTIONS.forEach((s, i) => {
+      const a = s.start * MID_P + 90;
+      const b = i + 1 < SECTIONS.length ? SECTIONS[i + 1].start * MID_P + 90 : LEVEL_END * MID_P + W;
+      const imgs = ROUTE[s.id].map(k => SCENERY[k]());
+      const total = imgs.reduce((t, f) => t + (f.w || f.width), 0);
+      const gap = Math.max(6, (b - a - total) / imgs.length);
+      let mx = a + gap / 2;
+      for (const f of imgs) { const w = f.w || f.width; midItems.push({ x: mx, img: f.draw ? null : f, w, draw: f.draw }); mx += w + gap; }
+    });
+
+    SECTIONS.forEach((s, i) => {
+      for (let nx = s.start * NEAR_P + 20; nx < secEnd(i) * NEAR_P; nx += rnd(22, 55)) {
+        const k = pick(DECOR[s.id]);
+        if (k === 'npc') { const f = pick(NPCS); nearItems.push({ x: nx, frames: f, w: f[0].width, fps: rnd(1.5, 3) }); }
+        else nearItems.push({ x: nx, img: DECOR_ART[k], w: DECOR_ART[k].width });
+      }
+    });
+  })();
+
+  /* =====================================================================
+     GAMEPLAY OBJECTS: hazards, pickups, spawn patterns
+     ===================================================================== */
+  const HZ = {
+    cactusS: { frames: [S.cactusS], hb: [2, 2, 7, 10] },
+    cactusT: { frames: [S.cactusT], hb: [3, 2, 7, 16] },
+    pair:    { frames: [S.cactusP], hb: [2, 2, 16, 10] },
+    hay:     { frames: [S.hay], hb: [1, 2, 14, 9] },
+    tumble:  { frames: [S.tumble, S.tumbleB], hb: [2, 2, 7, 7], vx: 55, fps: 8, move: 'bounce' },
+    barrel:  { frames: [S.barrel, S.barrelB], hb: [2, 2, 8, 8], vx: 45, fps: 8 },
+    rbarrel: { frames: [S.rbarrel], hb: [1, 1, 9, 12] },
+    vulture: { frames: [S.vultA, S.vultB], hb: [2, 2, 14, 6], vx: 35, fps: 6, y: GROUND - 26 },
+    books:   { frames: [S.books], hb: [2, 1, 9, 12] },
+    book:    { frames: [S.bookA, S.bookB], hb: [2, 2, 8, 4], vx: 30, fps: 5, move: 'sine', y: GROUND - 34 },
+    wall:    { frames: [S.wall], hb: [1, 1, 12, 27] },
+    bull:    { frames: [S.bullA, S.bullB], hb: [2, 2, 18, 7], vx: 110, fps: 10 },
+    bag:     { frames: [], w: 60, move: 'swing' }
+  };
+  const PK = { star: S.star, clue: S.clue, heart: S.heart };
+
+  let ents = [], plats = [], pits = [];
+  function hz(kind, x) {
+    const d = HZ[kind], img = d.frames[0], lead = d.vx ? d.vx * 0.9 : 0; // movers get a head start so gaps stay fair
+    ents.push({ cat: 'hz', kind, d, x: x + lead, y: d.y ?? GROUND - img.height, t: rnd(0, 3), w: img.width });
+    return lead * 2 + img.width;
+  }
+  const pk = (kind, x, y, fixed) => ents.push({ cat: 'pk', kind, img: PK[kind], x, y, t: rnd(0, 6), w: 9, fixed });
+  const star = (x, y) => pk('star', x, y);
+  const starRow = (x, y, n) => { for (let i = 0; i < n; i++) star(x + i * 12, y); };
+  const starArc = x => { for (let i = 0; i < 5; i++) star(x + i * 14, GROUND - 14 - Math.sin(i / 4 * Math.PI) * 30); return 64; };
+  const plat = (x, y, w, style, move) => plats.push({ x, y, baseY: y, w, style: style || 'wood', move, t: 0 });
+  // pits widen with speed so a fast Reggie can't skim across one without jumping; returns the real width
+  const pit = (x, w) => { w = Math.max(w, Math.round(speedAt(x) * 0.3)); pits.push({ x, w }); return w; };
+  function bag(x) { ents.push({ cat: 'hz', kind: 'bag', d: HZ.bag, x, y: 0, t: rnd(0, 6), w: 100 }); return 44; }
+
+  const PATTERNS = {
+    quad: [
+      x => hz('cactusS', x), x => hz('hay', x), x => hz('tumble', x), starArc,
+      x => { const w = hz('cactusS', x); star(x, GROUND - 44); return w; },
+      x => hz('cactusT', x), x => hz('barrel', x),
+      x => { plat(x, GROUND - 32, 44); starRow(x + 6, GROUND - 46, 3); hz('cactusS', x + 16); return 44; },
+      x => x > 800 ? hz('vulture', x) : hz('cactusS', x)
+    ],
+    bone: [
+      x => hz('hay', x), x => hz('barrel', x), x => hz('vulture', x), x => hz('pair', x),
+      x => { plat(x, GROUND - 30, 48); starRow(x + 6, GROUND - 44, 4); return 48; }
+    ],
+    milner: [
+      x => hz('books', x), x => hz('book', x), x => hz('vulture', x),
+      x => { plat(x, GROUND - 30, 40, 'shelf'); pk('clue', x + 16, GROUND - 44); hz('books', x + 14); return 40; },
+      x => { pk('clue', x, GROUND - 14); return 20; },
+      x => { hz('books', x); hz('books', x + 30); return 42; }
+    ],
+    adventure: [
+      x => pit(x, rnd(36, 56) | 0) + 4,
+      x => { pit(x, 130); plat(x + 48, GROUND - 18, 34, 'rope'); starRow(x + 52, GROUND - 34, 3); return 132; },
+      x => { pit(x, 120); plat(x + 44, GROUND - 24, 32, 'rope', { amp: 14, speed: 2.2 }); return 122; },
+      x => hz('wall', x), x => bag(x + 20), x => hz('cactusT', x),
+      x => { const w = pit(x, 46); star(x + w / 2 - 4, GROUND - 44); return w + 4; }
+    ],
+    stadium: [
+      x => hz('bull', x), x => hz('rbarrel', x), x => hz('hay', x), x => hz('vulture', x),
+      x => { hz('rbarrel', x); star(x + 18, GROUND - 46); hz('rbarrel', x + 36); return 47; }
+    ]
+  };
+
+  /* =====================================================================
+     GAME STATE
+     ===================================================================== */
+  const PLAYER_SX = 60;
+  const player = { sx: PLAYER_SX, feet: GROUND, vy: 0, ground: true, on: null, duck: false, t: 0 };
+  let parts = [], floats = [];
+  let state = 'title', stateT = 0, cam = 0, speed = 130, anim = 0;
+  let score = 0, badges = 0, clues = 0, lives = START_LIVES, curSec = -1, lastCP = null;
+  let spawnX = 0, jumpHeld = false, duckHeld = false, jumpBuf = 0;
+  let invuln = 0, hurtT = 0, cheerT = 0, shake = 0, dustT = 0, saveT = 0, fwT = 0;
+  let entered = false, respawned = false, completed = false, celebrate = false;
+  const fixedGot = new Set();
+
+  function setState(s) {
+    state = s; stateT = 0; document.body.dataset.state = s;
+    $('hud').hidden = !['playing', 'fall', 'dying', 'finale', 'respawn'].includes(s);
+    $('scrTitle').hidden = s !== 'title';
+    $('scrEntry').hidden = s !== 'entry';
+    $('scrResult').hidden = s !== 'result';
+  }
+  function banner(name, tag) {
+    const b = $('banner'); $('bName').textContent = name; $('bTag').textContent = tag;
+    b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+  }
+  function floatText(txt, x, y, color) { floats.push({ txt, x: x - textW(txt) / 2, y, life: 1, color: color || '#f5c518' }); }
+
+  const sectionIndexAt = x => { let i = 0; SECTIONS.forEach((s, k) => { if (x >= s.start) i = k; }); return i; };
+  const speedAt = x => 130 + 90 * clamp(x / LEVEL_END, 0, 1);
+
+  function placeFixed() {
+    FIXED_PICKUPS.forEach((f, i) => { if (!fixedGot.has(i) && f.x > cam + PLAYER_SX) pk(f.kind, f.x, f.y, i); });
+  }
+
+  function startRun() {
+    ents = []; plats = []; pits = []; parts = []; floats = []; fixedGot.clear();
+    CHECKPOINTS.forEach(c => { c.reached = false; c.t = 9; });
+    lastCP = null;
+    cam = 0; score = 0; badges = 0; clues = 0; lives = START_LIVES; curSec = -1;
+    Object.assign(player, { sx: PLAYER_SX, feet: GROUND, vy: 0, ground: true, on: null, duck: false });
+    invuln = 0; hurtT = 0; cheerT = 0; jumpBuf = 0; completed = false; celebrate = false; entered = false;
+    boulder = null; boulderDone = false;
+    spawnX = cam + W + 80;
+    placeFixed();
+    setState('playing'); sfx('start'); Music.start();
+  }
+
+  function spawnAt(x) {
+    const sec = SECTIONS[sectionIndexAt(x)];
+    const sp = speedAt(x);
+    if (CHECKPOINTS.some(c => Math.abs(x - c.x) < 150)) return 70;   // keep checkpoints clear
+    const dens = 1 + 0.2 * (x / LEVEL_END);
+    const w = pick(PATTERNS[sec.id])(x);
+    return w + sp * rnd(0.95, 1.6) / dens + 50;
+  }
+
+  /* ---- player ---- */
+  const overPit = (fl, fr) => pits.some(p => fl >= p.x && fr <= p.x + p.w);
+  function jump() { player.vy = JUMP_V; player.ground = false; player.on = null; jumpBuf = 0; sfx('jump'); dust(4); }
+  function land(p) { player.ground = true; player.vy = 0; player.on = p; player.feet = p ? p.y : GROUND; dust(5); if (jumpBuf > 0) jump(); }
+  function press() {
+    audio();
+    if (!muted) Music.start();
+    if (state === 'title' || state === 'result') return startRun();
+    if (state !== 'playing') return;
+    jumpHeld = true;
+    if (player.ground) jump(); else jumpBuf = 0.12; // buffered jump fires on landing
+  }
+  function release() {
+    jumpHeld = false;
+    if (state === 'playing' && !player.ground && player.vy < JUMP_CUT) player.vy = JUMP_CUT;
+  }
+  function pbox() {
+    const h = player.duck ? 17 : 23;
+    return { x: cam + player.sx + 5, y: player.feet - h + 2, w: 11, h: h - 3 };
+  }
+  const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  function bagPos(e) { const ang = Math.sin(e.t * 2.6) * 0.95; return { x: e.x + Math.sin(ang) * 48, y: GROUND - 66 + Math.cos(ang) * 48 }; }
+  function hbOf(e) {
+    if (e.kind === 'bag') { const p = bagPos(e); return { x: p.x - 4, y: p.y - 5, w: 8, h: 10 }; }
+    const hb = e.d.hb; return { x: e.x + hb[0], y: e.y + hb[1], w: hb[2], h: hb[3] };
+  }
+
+  function physics(dt) {
+    const px = cam + player.sx, fl = px + 6, fr = px + 14;
+    if (player.ground) {
+      const p = player.on;
+      if (p) { if (fr < p.x || fl > p.x + p.w || !plats.includes(p)) { player.on = null; player.ground = false; } else player.feet = p.y; }
+      else if (overPit(fl, fr)) player.ground = false;
+    }
+    if (!player.ground) {
+      const prev = player.feet;
+      player.vy += (GRAV + (duckHeld && player.vy > -50 ? FAST_FALL : 0)) * dt;
+      player.feet += player.vy * dt;
+      if (player.vy >= 0) {
+        for (const p of plats) if (fr > p.x && fl < p.x + p.w && prev <= p.y + 2 && player.feet >= p.y) { land(p); break; }
+        if (!player.ground && prev <= GROUND + 1 && player.feet >= GROUND && !overPit(fl, fr)) land(null);
+      }
+      // below ground level can only mean Reggie dropped into a pit (even if its far edge has scrolled under him)
+      if (!player.ground && player.feet > GROUND + 6) { setState('fall'); sfx('fall'); }
+    }
+    player.duck = duckHeld && player.ground;
+  }
+
+  /* ---- Boulder chase (Level 4): a giant boulder rolls after Reggie ---- */
+  const BOULDER = { start: 5000, end: 5900, R: 22, safe: 40 }; // world x range; R = radius; safe = full head start (px)
+  let boulder = null, boulderDone = false;
+  const boulderArt = art(44, 44, r => {
+    for (let y = 0; y < 44; y++) for (let x = 0; x < 44; x++) {
+      const dx = x - 21.5, dy = y - 21.5, d = Math.hypot(dx, dy), s = (dx + dy) / 44;
+      if (d > 21.5) continue;
+      r(d > 20 ? '#3a2a22' : s < -0.25 ? '#b49a7e' : s < 0.1 ? '#9a7f64' : s < 0.35 ? '#7d654f' : '#5e4a3a', x, y, 1, 1);
+    }
+    [[9, 14, 7], [26, 8, 6], [29, 27, 8], [13, 31, 6]].forEach(([x, y, l]) => { for (let i = 0; i < l; i++) r('#3a2a22', x + i, y + (i % 2), 1, 1); });
+    for (let i = 0; i < 30; i++) { const a = rnd(0, 6.28), d = rnd(0, 17); r('#c8b090', 21 + Math.cos(a) * d | 0, 21 + Math.sin(a) * d | 0, 1, 1); }
+  });
+  // centre x on screen: rolls in from off-screen, then trails Reggie by b.d pixels
+  function boulderX() {
+    const target = player.sx + 5 - boulder.d - BOULDER.R, e = 1 - Math.pow(1 - boulder.enter, 3);
+    return -BOULDER.R * 2 + (target + BOULDER.R * 2) * e;
+  }
+  function startBoulder() {
+    boulder = { d: BOULDER.safe, enter: 0, rot: 0, rumbleT: 0 };
+    banner('BOULDER RUN!', "DON'T LOOK BACK, REGGIE!"); sfx('rumble'); shake = 0.4;
+  }
+  function updateBoulder(dt, px) {
+    const b = boulder;
+    b.enter = Math.min(1, b.enter + dt * 1.2);
+    b.d = Math.min(BOULDER.safe, b.d + 4 * dt);        // Reggie slowly re-opens the gap
+    b.rot += speed * dt / BOULDER.R;
+    if ((b.rumbleT -= dt) < 0) { b.rumbleT = 0.9; sfx('rumble'); }
+    if (Math.random() < dt * 25) parts.push({ x: cam + boulderX() - 10, y: GROUND - 2, vx: rnd(-70, -20), vy: rnd(-40, -10), g: 60, life: .5, c: '#d9b07a', s: 2 });
+    if (b.d <= 0) return caughtByBoulder();
+    if (px >= BOULDER.end) escapeBoulder();
+  }
+  function caughtByBoulder() {
+    boulder = null; lives--; sfx('hit'); shake = 0.5;
+    floatText('FLATTENED!', cam + player.sx + 10, player.feet - 30, '#ff8a7a');
+    if (lives <= 0) { setState('dying'); player.vy = -240; player.ground = false; player.on = null; return; }
+    setState('respawn'); respawned = false;            // back to the checkpoint before the chase
+  }
+  function escapeBoulder() {
+    const x = cam + boulderX();
+    boulder = null; boulderDone = true; score += 500; shake = 0.5; sfx('crash');
+    for (let i = 0; i < 40; i++) parts.push({ x: x + rnd(-18, 18), y: GROUND - 22 + rnd(-18, 18), vx: rnd(-80, 80), vy: rnd(-160, -30), g: 400, life: rnd(.6, 1.2), c: pick(['#9a7f64', '#7d654f', '#b49a7e', '#5e4a3a']), s: 2 });
+    banner('ESCAPED THE BOULDER!', '+500');
+  }
+
+  function takeHit() {
+    if (boulder) { // during the chase a stumble lets the boulder gain instead of costing a life
+      sfx('hit'); shake = 0.3; boulder.d -= 22; invuln = INVULN; hurtT = 0.45;
+      floatText("IT'S GAINING!", cam + player.sx + 10, player.feet - 30, '#ff8a7a');
+      if (player.ground) { player.vy = -160; player.ground = false; player.on = null; }
+      return;
+    }
+    lives--; sfx('hit'); shake = 0.3;
+    if (lives <= 0) { setState('dying'); player.vy = -240; player.ground = false; player.on = null; return; }
+    invuln = INVULN; hurtT = 0.45;
+    floatText('OUCH!', cam + player.sx + 10, player.feet - 30, '#ff8a7a');
+    if (player.ground) { player.vy = -160; player.ground = false; player.on = null; }
+  }
+
+  function collect(e) {
+    e.gone = true; cheerT = 0.3; sparkle(e.x + 4, e.y + 4);
+    if (e.fixed !== undefined) fixedGot.add(e.fixed);
+    if (e.kind === 'star') { badges++; score += 50; sfx('collect'); floatText('+50', e.x + 4, e.y - 2); }
+    if (e.kind === 'clue') { clues++; score += 150; sfx('clue'); floatText('CLUE +150', e.x + 4, e.y - 2, '#e0c8ff'); }
+    if (e.kind === 'heart') { lives = Math.min(MAX_LIVES, lives + 1); score += 100; sfx('powerup'); floatText('+1 LIFE', e.x + 4, e.y - 2, '#ff8a9a'); }
+  }
+
+  function reachCheckpoint(c) {
+    c.reached = true; c.t = 0; lastCP = c;
+    if (c.kind === 'bell') { score += 500; sfx('bell'); banner('OLD MAIN BELL', 'CHECKPOINT! +500'); floatText('DING!', c.x, GROUND - 52); }
+    else { score += 250; sfx('checkpoint'); floatText('CHECKPOINT +250', c.x, GROUND - 44); }
+  }
+
+  function doRespawn() {
+    cam = lastCP ? lastCP.x - player.sx - 10 : 0;
+    ents = []; plats = []; pits = [];
+    spawnX = cam + W + 40;
+    placeFixed();
+    Object.assign(player, { feet: GROUND, vy: 0, ground: true, on: null });
+    invuln = 1.5;
+    boulder = null;
+    if (!lastCP || lastCP.x < BOULDER.start) boulderDone = false; // the chase replays from its checkpoint
+  }
+
+  function endRun(done) {
+    completed = done;
+    const s = Math.floor(score);
+    if (s > best) { best = s; store.set(KEY.best, best); }
+    store.set(KEY.current, { score: s, completed: done, badges, clues, at: new Date().toISOString() });
+    setState('entry');
+    $('eTitle').textContent = done ? 'REGGIE RUN COMPLETE!' : 'REGGIE RUN OVER!';
+    $('eScore').textContent = fmt(s);
+    $('eStats').textContent = `LEVEL ${curSec + 1}/${SECTIONS.length} · BADGES ${badges} · CLUES ${clues}` + (done ? ` · LIVES LEFT ${lives}` : ' · OUT OF LIVES');
+    word.value = ''; err.textContent = '';
+    word.focus({ preventScroll: true });
+  }
+
+  function submit() {
+    const w = word.value.trim().toUpperCase();
+    if (!VALID.test(w)) {
+      err.textContent = 'EXACTLY 5 LETTERS (A-Z), PARTNER!';
+      word.classList.remove('shake'); void word.offsetWidth; word.classList.add('shake');
+      sfx('error'); word.focus();
+      return;
+    }
+    const entry = { word: w, score: Math.floor(score), completed, date: new Date().toISOString() };
+    const history = store.get(KEY.history, []);
+    store.set(KEY.history, (Array.isArray(history) ? history : []).concat(entry).slice(-100));
+    store.set(KEY.last, entry);
+    board = board.concat(entry).sort((a, b) => b.score - a.score).slice(0, 10);
+    store.set(KEY.board, board);
+    word.blur(); sfx('submit');
+    showResult(entry, board, 'TOP TREASURE HUNTERS');
+    postScore(entry);
+  }
+
+  async function postScore(entry) {
+    if (!SCORE_ENDPOINT) return;
+    try {
+      await fetch(SCORE_ENDPOINT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(entry) });
+      const res = await fetch(SCORE_ENDPOINT);
+      const top = cleanBoard(await res.json());
+      if (top.length && state === 'result') showResult(entry, top, 'GLOBAL TOP TREASURE HUNTERS', true);
+    } catch (e) { /* offline or endpoint down: local board already shown */ }
+  }
+
+  // The end: the adventure stops here until the player chooses PLAY AGAIN
+  function showResult(entry, list, heading, refresh) {
+    if (!refresh) {
+      setState('result');
+      $('rTitle').textContent = completed ? 'TREASURE FOUND!' : 'END OF THE TRAIL';
+      $('rSub').textContent = completed
+        ? 'THE REAL TREASURE IS OUR DONORS - THANK YOU, REDBIRDS!'
+        : `REGGIE MADE IT TO LEVEL ${curSec + 1} OF ${SECTIONS.length}. SADDLE UP AND TRY AGAIN!`;
+    }
+    $('rWord').textContent = entry.word;
+    $('rScore').textContent = fmt(entry.score);
+    $('boardHead').textContent = heading;
+    $('board').replaceChildren(...list.slice(0, 5).map((b, i) => {
+      const li = document.createElement('li');
+      if (b === entry || (b.word === entry.word && b.score === entry.score)) li.className = 'me';
+      li.append(...[(i + 1) + '.', b.word, fmt(b.score)].map(t => { const s = document.createElement('span'); s.textContent = t; return s; }));
+      return li;
+    }));
+  }
+
+  /* ---- particles ---- */
+  function dust(n) {
+    const px = cam + player.sx;
+    for (let i = 0; i < n; i++) parts.push({ x: px + 8 + rnd(-3, 3), y: player.feet - 1, vx: rnd(-25, 10), vy: rnd(-22, -6), g: 60, life: .35, c: '#ecc592' });
+  }
+  function sparkle(x, y) {
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; parts.push({ x, y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, g: 60, life: .4, c: i % 2 ? '#f5c518' : '#fff' }); }
+  }
+  function firework() {
+    const x = cam + rnd(140, 310), y = rnd(18, 70), c = pick(['#ce1126', '#f5c518', '#fbf1de', '#ff8a7a']);
+    for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, s = rnd(30, 70); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 40, life: rnd(.6, 1.1), c }); }
+    tone(rnd(200, 400), 60, .3, 'sawtooth', muted ? 0.0001 : .03);
+  }
+
+  /* =====================================================================
+     UPDATE
+     ===================================================================== */
+  function updatePlaying(dt) {
+    speed = speedAt(cam);
+    const dx = speed * dt;
+    cam += dx; score += dx / 10;
+    player.t += dt * speed / 14;
+    invuln = Math.max(0, invuln - dt); hurtT = Math.max(0, hurtT - dt); cheerT = Math.max(0, cheerT - dt);
+    jumpBuf = Math.max(0, jumpBuf - dt);
+
+    while (spawnX < cam + W + 60 && spawnX < LEVEL_END - 600) spawnX += spawnAt(spawnX);
+
+    for (const e of ents) {
+      e.t += dt;
+      if (e.cat !== 'hz') continue;
+      if (e.d.vx && e.x - cam < W + 20) e.x -= e.d.vx * dt;
+      if (e.d.move === 'bounce') e.y = GROUND - e.d.frames[0].height - Math.abs(Math.sin(e.t * 7)) * 7;
+      if (e.d.move === 'sine') e.y = e.d.y + Math.sin(e.t * 4) * 7;
+    }
+    for (const p of plats) { p.t += dt; if (p.move) p.y = p.baseY + Math.sin(p.t * p.move.speed) * p.move.amp; }
+
+    physics(dt);
+    if (state !== 'playing') return;
+
+    const pb = pbox();
+    for (const e of ents) {
+      if (e.gone) continue;
+      if (e.cat === 'hz') { if (invuln <= 0 && hit(pb, hbOf(e))) { takeHit(); if (state !== 'playing') return; } }
+      else if (hit(pb, { x: e.x, y: e.y, w: e.img.width, h: e.img.height })) collect(e);
+    }
+    const px = cam + player.sx;
+    for (const c of CHECKPOINTS) if (!c.reached && px >= c.x) reachCheckpoint(c);
+    if (!boulder && !boulderDone && px >= BOULDER.start && px < BOULDER.end) startBoulder();
+    if (boulder) { updateBoulder(dt, px); if (state !== 'playing') return; }
+    const si = sectionIndexAt(px);
+    if (si !== curSec) { curSec = si; banner(SECTIONS[si].name, `LEVEL ${si + 1} OF ${SECTIONS.length} - ${SECTIONS[si].tag}`); }
+
+    ents = ents.filter(e => !e.gone && e.x + e.w > cam - 60);
+    plats = plats.filter(p => p.x + p.w > cam - 10);
+    pits = pits.filter(p => p.x + p.w > cam - 10);
+    if (player.ground && (dustT -= dt) < 0) { dust(1); dustT = .12; }
+    if ((saveT -= dt) < 0) { saveT = 1; store.set(KEY.current, { score: Math.floor(score), lives, section: SECTIONS[curSec].name, at: new Date().toISOString() }); }
+
+    if (cam >= LEVEL_END - 240) { cam = LEVEL_END - 240; setState('finale'); entered = false; }
+  }
+
+  function updateFinale(dt) {
+    if (!player.ground) { player.vy += GRAV * dt; player.feet += player.vy * dt; if (player.feet >= GROUND) { player.feet = GROUND; player.vy = 0; player.ground = true; player.on = null; } }
+    player.duck = false;
+    if (!entered) {
+      player.sx += 75 * dt; player.t += dt * 6;
+      if (cam + player.sx >= LEVEL_END - 12) {
+        entered = true; celebrate = true; stateT = 0;
+        const bonus = 2000 + lives * 300;
+        score += bonus; sfx('victory');
+        banner('TREASURE FOUND!', 'THE REAL TREASURE IS OUR DONORS! +' + fmt(bonus));
+        for (let i = 0; i < 40; i++) parts.push({ x: LEVEL_END + rnd(-6, 6), y: GROUND - 12, vx: rnd(-70, 70), vy: rnd(-190, -70), g: 380, life: rnd(.8, 1.4), c: pick(['#f5c518', '#ffe27a', '#fff6c0', '#ce1126']), s: 2 });
+      }
+    } else if (stateT > 4.5) endRun(true);
+    if (entered && Math.random() < dt * 6) sparkle(LEVEL_END + rnd(-8, 8), GROUND - rnd(8, 18));
+  }
+
+  function update(dt) {
+    anim += dt; stateT += dt; shake = Math.max(0, shake - dt);
+    for (const c of CHECKPOINTS) c.t += dt;
+    switch (state) {
+      case 'title': cam = mod(cam + 45 * dt, 1500); player.t += dt * 3.5; break;
+      case 'playing': updatePlaying(dt); break;
+      case 'fall':
+        player.vy += GRAV * dt; player.feet += player.vy * dt;
+        if (stateT > 0.9) { lives--; if (lives <= 0) endRun(false); else { setState('respawn'); respawned = false; } }
+        break;
+      case 'respawn':
+        if (stateT >= .45 && !respawned) { doRespawn(); respawned = true; }
+        if (stateT > .9) setState('playing');
+        break;
+      case 'dying':
+        player.vy += GRAV * dt; player.feet += player.vy * dt;
+        if (stateT > 1.2) endRun(false);
+        break;
+      case 'finale': updateFinale(dt); break;
+    }
+    if (celebrate && (fwT -= dt) < 0) { fwT = rnd(.25, .5); firework(); }
+    for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.life -= dt; }
+    parts = parts.filter(p => p.life > 0);
+    for (const f of floats) { f.y -= 18 * dt; f.life -= dt; }
+    floats = floats.filter(f => f.life > 0);
+  }
+
+  /* =====================================================================
+     DRAW
+     ===================================================================== */
+  function drawLoop(items, L, off, fn) {
+    for (const it of items) {
+      const x0 = mod(it.x - off, L);
+      for (const x of [x0, x0 - L]) if (x < W && x + it.w > 0) fn(it, Math.round(x));
+    }
+  }
+  function drawLinear(items, off, fn) { for (const it of items) { const x = Math.round(it.x - off); if (x < W && x + it.w > 0) fn(it, x); } }
+  function drawMesa(x, m, col, shadow, strata) {
+    const b = HORIZON + 2, t = b - m.h, sw = m.w * 0.6 | 0;
+    ctx.fillStyle = col;
+    ctx.fillRect(x + 6, t, m.w - 12, 3); ctx.fillRect(x + 3, t + 3, m.w - 6, 4); ctx.fillRect(x, t + 7, m.w, m.h - 7);
+    ctx.fillStyle = shadow; ctx.fillRect(x + sw, t + 7, m.w - sw, m.h - 7); ctx.fillRect(x + sw, t + 3, m.w - sw - 3, 4);
+    ctx.fillStyle = strata; ctx.fillRect(x, t + 11, sw, 1);
+  }
+
+  function drawPlayer() {
+    if (celebrate || state === 'entry' || state === 'result') return; // Reggie is inside the stadium
+    let img;
+    if (state === 'dying' || hurtT > 0) img = S.hurt;
+    else if (!player.ground) img = player.vy > 60 ? S.fall : S.jump;
+    else if (player.duck) img = S.duck;
+    else if (cheerT > 0 || state === 'finale') img = (player.t | 0) % 2 ? S.cheer1 : S.cheer0;
+    else img = (player.t | 0) % 2 ? S.run1 : S.run0;
+    if (invuln > 0 && (anim * 16 | 0) % 2 && state === 'playing') return; // blink while invulnerable
+    const x = Math.round(player.sx), y = Math.round(player.feet) - img.height;
+    if (state === 'dying') { ctx.save(); ctx.translate(x, y + img.height); ctx.scale(1, -1); ctx.drawImage(img, 0, 0); ctx.restore(); return; }
+    if (player.ground || player.feet < GROUND) {
+      const shadowY = player.on ? Math.round(player.on.y) : GROUND;
+      const sw = Math.max(4, 14 - (shadowY - player.feet) / 5) | 0;
+      if (!overPit(cam + x + 6, cam + x + 14) || player.on) { ctx.fillStyle = 'rgba(90,45,15,.35)'; ctx.fillRect(x + 10 - (sw >> 1), shadowY, sw, 2); }
+    }
+    ctx.drawImage(img, x, y);
+  }
+
+  function drawPlat(p) {
+    const sx = Math.round(p.x - cam), y = Math.round(p.y);
+    const shelf = p.style === 'shelf';
+    if (p.style === 'rope') { ctx.fillStyle = '#d9c27a'; ctx.fillRect(sx + 2, 0, 1, y); ctx.fillRect(sx + p.w - 3, 0, 1, y); }
+    else { ctx.fillStyle = shelf ? '#3a2850' : '#4a2a16'; ctx.fillRect(sx + 3, y + 4, 1, GROUND - y - 4); ctx.fillRect(sx + p.w - 4, y + 4, 1, GROUND - y - 4); }
+    ctx.fillStyle = '#1a0f0a'; ctx.fillRect(sx - 1, y - 1, p.w + 2, 6);
+    ctx.fillStyle = shelf ? '#5a3a78' : '#8a5a2b'; ctx.fillRect(sx, y, p.w, 4);
+    ctx.fillStyle = shelf ? '#8c6ab0' : '#c49a5a'; ctx.fillRect(sx, y, p.w, 1);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 7; i < p.w; i += 8) ctx.fillRect(sx + i, y + 1, 1, 3);
+  }
+
+  function drawCheckpoint(c) {
+    const sx = Math.round(c.x - cam);
+    if (sx < -40 || sx > W + 40) return;
+    if (c.kind === 'bell') {
+      ctx.drawImage(bellArt, sx - 18, GROUND - 40);
+      const ang = c.t < 2.5 ? Math.sin(c.t * 14) * 0.55 * (1 - c.t / 2.5) : 0;
+      ctx.save(); ctx.translate(sx, GROUND - 35); ctx.rotate(ang); ctx.drawImage(S.bell, -6, 0); ctx.restore();
+    } else {
+      ctx.fillStyle = '#4a2a16'; ctx.fillRect(sx, GROUND - 36, 2, 36); ctx.fillStyle = '#f5c542'; ctx.fillRect(sx - 1, GROUND - 38, 4, 2);
+      const fy = c.reached ? Math.round(GROUND - 12 - 22 * Math.min(1, c.t * 2)) : GROUND - 12;
+      const wave = (anim * 5 | 0) % 2;
+      ctx.fillStyle = c.reached ? '#ce1126' : '#8f8a80';
+      ctx.fillRect(sx + 2, fy, 12, 8); ctx.fillRect(sx + 14, fy + wave, 2, 7);
+      if (c.reached) text(ctx, 'ISU', sx + 3, fy + 2, '#fbf1de');
+    }
+  }
+
+  function drawHud() {
+    for (let i = 0; i < lives; i++) ctx.drawImage(S.heart, 7 + i * 9, 13);
+    const x0 = 104, len = 112, y = 5, px = cam + player.sx;
+    ctx.fillStyle = '#1a0f0a'; ctx.fillRect(x0 - 1, y - 1, len + 2, 4);
+    ctx.fillStyle = '#e8d8b0'; ctx.fillRect(x0, y, len, 2);
+    ctx.fillStyle = '#ce1126'; ctx.fillRect(x0, y, len * clamp(px / LEVEL_END, 0, 1) | 0, 2);
+    ctx.fillStyle = '#7d0a17'; SECTIONS.forEach(s => ctx.fillRect(x0 + (s.start / LEVEL_END * len | 0), y - 2, 1, 6));
+    ctx.fillStyle = '#f5c518'; CHECKPOINTS.forEach(c => ctx.fillRect(x0 + (c.x / LEVEL_END * len | 0) - 1, y - 1, 3, 4));
+    ctx.drawImage(S.heart, x0 + len * clamp(px / LEVEL_END, 0, 1) - 4, y - 3);
+    const label = `LEVEL ${Math.max(curSec, 0) + 1} OF ${SECTIONS.length}`;
+    text(ctx, label, x0 + (len - textW(label)) / 2 | 0, y + 5, '#fbf1de');
+  }
+
+  function draw() {
+    ctx.save();
+    if (shake > 0) ctx.translate(rnd(-2, 2) | 0, rnd(-2, 2) | 0);
+    ctx.drawImage(sky, 0, 0);
+    drawLoop(clouds, 480, cam * 0.08 + anim * 5, (c, x) => ctx.drawImage(c.img, x, c.y));
+    drawLoop(mesasFar, 560, cam * 0.05, (m, x) => drawMesa(x, m, '#d99a82', '#c7866f', '#e6ae96'));
+    ctx.drawImage(watterson, Math.round(240 - cam * 0.035), HORIZON + 2 - watterson.height + 12); // SE of the Quad: fades behind as the route heads west
+    drawLoop(mesasNear, 460, cam * 0.12, (m, x) => drawMesa(x, m, '#b8573f', '#8e3f2e', '#cf7654'));
+    drawLinear(midItems, cam * MID_P, (it, x) => it.draw ? it.draw(x, HORIZON + 2) : ctx.drawImage(it.img, x, HORIZON + 2 - it.img.height));
+
+    ctx.fillStyle = '#dca46a'; ctx.fillRect(0, HORIZON + 2, W, GROUND - HORIZON - 2);
+    drawLinear(nearItems, cam * NEAR_P, (it, x) => {
+      const img = it.frames ? it.frames[(anim * it.fps + it.x | 0) % 2] : it.img;
+      ctx.drawImage(img, x, GROUND - 4 - img.height);
+    });
+    ctx.fillStyle = '#c78648'; ctx.fillRect(0, GROUND, W, H - GROUND);
+    ctx.fillStyle = '#a86a38'; ctx.fillRect(0, GROUND, W, 1);
+    const ro = mod(cam, 16);
+    for (let i = 0; i < W + 16; i += 16) { ctx.fillRect(i - ro, GROUND + 7, 9, 1); ctx.fillRect(i - ro + 6, GROUND + 14, 9, 1); }
+    for (const p of pits) {
+      const sx = Math.round(p.x - cam);
+      ctx.fillStyle = '#2a160a'; ctx.fillRect(sx, GROUND, p.w, H - GROUND);
+      ctx.fillStyle = '#4a2a16'; ctx.fillRect(sx, GROUND, 2, H - GROUND); ctx.fillRect(sx + p.w - 2, GROUND, 2, H - GROUND);
+      ctx.fillStyle = '#1a0f0a'; for (let i = 4; i < p.w - 4; i += 7) ctx.fillRect(sx + i, H - 5, 3, 5);
+    }
+
+    CHECKPOINTS.forEach(drawCheckpoint);
+    const gx = Math.round(LEVEL_END - 110 - cam);
+    if (gx < W && gx + 220 > 0) {
+      ctx.drawImage(stadiumArt, gx, GROUND - stadiumArt.height);
+      ctx.drawImage(celebrate ? chestOpen : chestShut, gx + 100, GROUND - 18);
+    }
+    plats.forEach(drawPlat);
+    if (boulder) {
+      const bx = Math.round(boulderX());
+      ctx.fillStyle = 'rgba(60,30,10,.4)'; ctx.fillRect(bx - 18, GROUND, 36, 2);
+      ctx.save(); ctx.translate(bx, GROUND - BOULDER.R); ctx.rotate(boulder.rot); ctx.drawImage(boulderArt, -22, -22); ctx.restore();
+      if (boulder.d < 14 && (anim * 8 | 0) % 2) { ctx.fillStyle = 'rgba(206,17,38,.35)'; ctx.fillRect(0, 0, 5, H); } // danger flash
+    }
+
+    for (const e of ents) {
+      const sx = Math.round(e.x - cam);
+      if (sx > W + 60 || sx + e.w < -60) continue;
+      if (e.cat === 'pk') { ctx.drawImage(e.img, sx, Math.round(e.y + Math.sin(anim * 4 + e.x) * 1.5)); continue; }
+      if (e.kind === 'bag') {
+        const p = bagPos(e), ax = sx, ay = GROUND - 66, bx = Math.round(p.x - cam), by = Math.round(p.y);
+        ctx.fillStyle = '#4a2a16'; ctx.fillRect(ax - 22, ay - 2, 45, 2); ctx.fillRect(ax - 22, ay, 1, GROUND - ay); ctx.fillRect(ax + 22, ay, 1, GROUND - ay);
+        ctx.fillStyle = '#d9c27a'; for (let k = 0; k <= 16; k++) ctx.fillRect(Math.round(ax + (bx - ax) * k / 16), Math.round(ay + (by - 5 - ay) * k / 16), 1, 1);
+        ctx.fillStyle = '#1a0f0a'; ctx.fillRect(bx - 5, by - 6, 10, 12);
+        ctx.fillStyle = '#c9a36a'; ctx.fillRect(bx - 4, by - 5, 8, 10); ctx.fillStyle = '#ce1126'; ctx.fillRect(bx - 4, by - 1, 8, 2);
+        continue;
+      }
+      const fr = e.d.frames[(e.t * (e.d.fps || 0) | 0) % e.d.frames.length];
+      ctx.drawImage(fr, sx, Math.round(e.y));
+    }
+
+    ctx.save(); ctx.translate(0, 0); drawPlayer(); ctx.restore();
+    for (const p of parts) { ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x - cam), Math.round(p.y), p.s || 1, p.s || 1); }
+    for (const f of floats) {
+      const x = Math.round(f.x - cam), y = Math.round(f.y);
+      text(ctx, f.txt, x + 1, y + 1, '#3a0a0a'); text(ctx, f.txt, x, y, f.color);
+    }
+    ctx.restore();
+
+    if (!$('hud').hidden) {
+      drawHud();
+      $('hScore').textContent = fmt(score);
+      $('hBest').textContent = fmt(Math.max(best, score));
+    }
+    if (state === 'respawn') { ctx.fillStyle = `rgba(26,13,8,${1 - Math.abs(stateT - .45) / .45})`; ctx.fillRect(0, 0, W, H); }
+  }
+
+  let last = 0;
+  function frame(t) {
+    const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
+    update(dt); draw();
+    requestAnimationFrame(frame);
+  }
+
+  /* =====================================================================
+     INPUT
+     ===================================================================== */
+  const JUMP_KEYS = ['Space', 'ArrowUp', 'KeyW', 'Enter'], DUCK_KEYS = ['ArrowDown', 'KeyS'];
+  addEventListener('keydown', e => {
+    if (e.target === word) return;
+    if (state === 'entry') { if (/^Key[A-Z]$/.test(e.code)) word.focus(); return; }
+    if (e.code === 'KeyM') return toggleMute();
+    if (JUMP_KEYS.includes(e.code)) { e.preventDefault(); if (!e.repeat) press(); }
+    else if (DUCK_KEYS.includes(e.code)) { e.preventDefault(); duckHeld = true; }
+  });
+  addEventListener('keyup', e => {
+    if (JUMP_KEYS.includes(e.code)) release();
+    else if (DUCK_KEYS.includes(e.code)) duckHeld = false;
+  });
+  stage.addEventListener('pointerdown', e => {
+    if (state === 'entry' || state === 'result' || e.target.closest('button, input')) return;
+    e.preventDefault(); press();
+  });
+  addEventListener('pointerup', release);
+  addEventListener('pointercancel', release);
+  function hold(el, down, up) {
+    el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); down(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.addEventListener(t, up));
+  }
+  hold($('bJump'), press, release);
+  hold($('bDuck'), () => { duckHeld = true; }, () => { duckHeld = false; });
+
+  word.addEventListener('input', () => { word.value = word.value.replace(/[^a-z]/gi, '').toUpperCase().slice(0, 5); err.textContent = ''; });
+  word.addEventListener('keydown', e => { if (e.key === ' ' && !e.repeat) { e.preventDefault(); submit(); } });
+  $('entryForm').addEventListener('submit', e => { e.preventDefault(); submit(); });
+
+  const muteBtn = $('mute');
+  function toggleMute() {
+    muted = !muted; store.set(KEY.muted, muted);
+    showMute();
+    if (muted) Music.stop(); else Music.start();
+  }
+  function showMute() {
+    $('iconOn').style.display = muted ? 'none' : ''; $('iconOff').style.display = muted ? '' : 'none';
+    muteBtn.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
+  }
+  showMute();
+  muteBtn.addEventListener('click', () => { toggleMute(); muteBtn.blur(); }); // blur so Space keeps jumping
+  $('againBtn').addEventListener('click', () => { if (state === 'result') startRun(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) Music.stop(); else if (!muted && ac) Music.start(); });
+
+  setState('title');
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
