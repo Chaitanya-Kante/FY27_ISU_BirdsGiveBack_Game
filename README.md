@@ -1,27 +1,27 @@
-# Reggie's Wild West Adventure
+# The Great Redbird Adventure
 
 A pixel-art treasure-hunt adventure starring Reggie Redbird as a daring explorer, racing across the Illinois State University campus - dodging hazards, finding clues, and outrunning a giant boulder in search of the greatest treasure of all.
 
-**The treasure? Our donors.** Made for Birds Give Back Day FY27, the game celebrates the generosity of the Redbird community: every gift is a treasure that makes Illinois State stronger.
+**The real treasure? You.** Made for Birds Give Back Day FY27, the game celebrates the generosity of the Redbird community: every Redbird who gives back is a treasure that makes Illinois State stronger.
 
-
+**Play:** https://chaitanya-kante.github.io/FY27_ISU_BirdsGiveBack_Game/
 
 ## The run
 Five levels, ordered like the real campus map:
 
 1. **The Quad** – Cook Hall and the Old Main Bell checkpoint
 2. **Milner Library** – find the hidden clues
-3. **Bone Student Center** – stock up on supplies
-4. **Redbird Adventure Center** – ropes course out west
-5. **Hancock Stadium** – outrun the giant boulder, then the rodeo finale
+3. **Bone Student Center** – where Redbirds give back
+4. **Redbird Adventure Center** – brave the ropes course
+5. **Hancock Stadium** – outrun the giant boulder and find the treasure hidden in the stadium
 
 At the end, enter a 5-letter word to save your score to the leaderboard.
 
 ## Controls
 | Action | Keyboard | Touch |
 |---|---|---|
-| Jump (hold for higher) | Space / ↑ / W | Tap or ▲ JUMP |
-| Duck / fast fall | ↓ / S | ▼ DUCK |
+| Jump (hold for higher) | Space / ↑ / W | Tap anywhere (hold for higher) |
+| Duck / fast fall | ↓ / S | — |
 | Mute | M | 🔊 button |
 
 ## Tech
@@ -33,7 +33,7 @@ At the end, enter a 5-letter word to save your score to the leaderboard.
 ## Embedding
 ```html
 <iframe src="https://chaitanya-kante.github.io/FY27_ISU_BirdsGiveBack_Game/"
-        title="Reggie's Wild West Adventure – browser game"
+        title="The Great Redbird Adventure – browser game"
         style="width:100%; aspect-ratio:16/9; border:0;"
         allow="autoplay; fullscreen" allowfullscreen></iframe>
 ```

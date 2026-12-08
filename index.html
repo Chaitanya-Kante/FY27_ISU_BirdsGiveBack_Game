@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1a0d08">
-<title>Reggie's Wild West Adventure</title>
+<title>The Great Redbird Adventure</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -98,27 +98,11 @@
   .board li span:first-child { color: var(--gold); text-align: left; }
   .board li span:last-child { text-align: right; }
 
-  /* touch controls: below the stage in portrait, over the corners in landscape */
-  #touch { display: none; }
-  @media (pointer: coarse) {
-    #touch { display: flex; justify-content: space-between; width: 100%; padding: 0 16px; }
-    #touch button {
-      width: 84px; height: 84px; border-radius: 50%; touch-action: none; cursor: pointer;
-      font-family: 'Press Start 2P', monospace; font-size: 11px; line-height: 1.6;
-      color: var(--cream); background: rgba(206,17,38,.75); border: 3px solid var(--cream); box-shadow: 0 4px 0 var(--red-dk);
-    }
-    #touch button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--red-dk); }
-    body[data-state="entry"] #touch, body[data-state="result"] #touch { visibility: hidden; }
-  }
-  @media (pointer: coarse) and (orientation: landscape) {
-    #touch { position: fixed; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); pointer-events: none; }
-    #touch button { pointer-events: auto; width: 68px; height: 68px; opacity: .7; }
-  }
 </style>
 </head>
 <body data-state="title">
 <div id="stage">
-  <canvas id="game" aria-label="Reggie's Wild West Adventure game"></canvas>
+  <canvas id="game" aria-label="The Great Redbird Adventure game"></canvas>
 
   <div id="hud" class="px shadow" hidden>
     <span>SCORE <b id="hScore">0</b></span>
@@ -130,11 +114,11 @@
 
   <section class="overlay" id="scrTitle">
     <p class="px eyebrow">&copy; ILLINOIS STATE UNIVERSITY &middot; BIRDS GIVE BACK DAY FY27</p>
-    <h1 class="px title"><span class="t1">REGGIE'S</span><br><span class="t2">WILD WEST ADVENTURE</span></h1>
-    <p class="sub">5 levels across the real campus map: ride up the Quad past Cook Hall, ring the Old Main Bell, hunt clues in Milner, stock up at Bone,
-      head west to the Redbird Adventure Center, outrun the giant boulder and find the treasure hidden in Hancock Stadium!<br>
+    <h1 class="px title"><span class="t1">THE GREAT</span><br><span class="t2">REDBIRD ADVENTURE</span></h1>
+    <p class="sub">Join Reggie on a treasure hunt across campus for Birds Give Back Day: race up the Quad past Cook Hall, ring the Old Main Bell, hunt clues in Milner,
+      rally at Bone, brave the Redbird Adventure Center, outrun the giant boulder and find the treasure hidden in Hancock Stadium!<br>
       <b>Space / &uarr;</b> jump (hold = higher) &middot; <b>&darr;</b> duck / fast-fall &middot; <b>M</b> mute &middot; tap to jump</p>
-    <p class="px blink">PRESS SPACE OR TAP TO RIDE</p>
+    <p class="px blink">PRESS SPACE OR TAP TO START</p>
   </section>
 
   <section class="overlay" id="scrEntry" hidden>
@@ -153,13 +137,12 @@
   <section class="overlay" id="scrResult" hidden>
     <h2 class="px title" style="font-size:4.5cqw" id="rTitle">THE END</h2>
     <p class="px small" id="rSub"></p>
-    <p class="px brand shadow">SCORE SAVED: <span id="rWord">HOWDY</span> &mdash; <span id="rScore">0</span></p>
+    <p class="px brand shadow">SCORE SAVED: <span id="rWord">BIRDS</span> &mdash; <span id="rScore">0</span></p>
     <p class="px boardHead" id="boardHead">TOP TREASURE HUNTERS</p>
     <ol id="board" class="px board"></ol>
     <button class="px btn" id="againBtn">PLAY AGAIN</button>
   </section>
 </div>
-<div id="touch"><button id="bDuck" aria-label="Duck">&#9660;<br>DUCK</button><button id="bJump" aria-label="Jump">&#9650;<br>JUMP</button></div>
 
 <script>
 (() => {
@@ -188,7 +171,7 @@
     // 5 levels in real campus-map order (see ROUTE); the Old Main Bell sits on the north side of the Quad
     { id: 'quad',      name: 'THE QUAD',                 tag: 'COOK HALL AND THE OLD MAIN BELL',   start: 0 },
     { id: 'milner',    name: 'MILNER LIBRARY',           tag: 'NORTH OF THE QUAD - FIND THE CLUES', start: 1500 },
-    { id: 'bone',      name: 'BONE STUDENT CENTER',      tag: 'STOCK UP BEFORE THE TRAIL WEST',    start: 3000 },
+    { id: 'bone',      name: 'BONE STUDENT CENTER',      tag: 'WHERE REDBIRDS GIVE BACK',          start: 3000 },
     { id: 'adventure', name: 'REDBIRD ADVENTURE CENTER', tag: 'OUT WEST ON GREGORY STREET',        start: 4500 },
     { id: 'stadium',   name: 'HANCOCK STADIUM',          tag: 'PAST HORTON TO THE HIDDEN TREASURE',   start: 6200 }
   ];
@@ -216,10 +199,14 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
   const VALID = /^[A-Z]{5}$/;
-  const DEFAULT_BOARD = [['HOWDY', 15000], ['RODEO', 12000], ['SPURS', 9000], ['LASSO', 6000], ['BIRDS', 3000]]
+  const DEFAULT_BOARD = [['GIVES', 15000], ['BIRDS', 12000], ['HEART', 9000], ['THANK', 6000], ['PROUD', 3000]]
     .map(([w, s]) => ({ word: w, score: s }));
   const cleanBoard = b => Array.isArray(b) ? b.filter(e => e && VALID.test(e.word) && Number.isFinite(e.score)) : [];
   let board = cleanBoard(store.get(KEY.board, null));
+  // swap out the sample entries saved by earlier (Wild West) versions of the game
+  const OLD_SAMPLES = ['HOWDY:15000', 'RODEO:12000', 'SPURS:9000', 'LASSO:6000', 'BIRDS:3000'];
+  const kept = board.filter(e => !OLD_SAMPLES.includes(e.word + ':' + e.score));
+  if (kept.length < board.length) { board = kept.concat(DEFAULT_BOARD).sort((a, b) => b.score - a.score).slice(0, 10); store.set(KEY.board, board); }
   if (!board.length) board = DEFAULT_BOARD;
   let best = Number(store.get(KEY.best, 0)) || 0;
   let muted = !!store.get(KEY.muted, false);
@@ -493,7 +480,7 @@
       [20, 30, 64, 74].forEach(wx => win(wx, 46));
       r('#4a2a16', 30, 56, 40, 3); r('#4a2a16', 31, 59, 1, 17); r('#4a2a16', 68, 59, 1, 17);
       r('#2a1a12', 44, 62, 12, 14); r('#c9a36a', 45, 66, 4, 6); r('#c9a36a', 51, 66, 4, 6);
-      text(x, 'COOK HALL', 33, 28, '#7d0a17'); text(x, 'SALOON', 39, 34, '#3a2410');
+      text(x, 'COOK HALL', 33, 31, '#7d0a17');
     }),
     // Bone Student Center: long red-brick building with a glass atrium; Braden Auditorium's tall block attached
     bone: () => art(156, 52, (r, x) => {
@@ -504,8 +491,8 @@
       r('#6f9ad6', 86, 8, 30, 44); for (let gx = 86; gx < 116; gx += 5) r('#4a6fa8', gx, 8, 1, 44); for (let gy = 8; gy < 52; gy += 7) r('#4a6fa8', 86, gy, 30, 1);
       r('#d8c7a0', 84, 6, 34, 3);
       r('#f3e3c0', 62, 0, 79, 7); text(x, 'BONE STUDENT CENTER', 64, 1, '#7d0a17');
-      r('#4a2a16', 118, 34, 38, 3); r('#4a2a16', 119, 37, 1, 15); r('#4a2a16', 154, 37, 1, 15);  // Western porch
-      r('#7d0a17', 120, 27, 35, 7); text(x, 'SUPPLIES', 122, 28, '#fbf1de');
+      r('#4a2a16', 118, 34, 38, 3); r('#4a2a16', 119, 37, 1, 15); r('#4a2a16', 154, 37, 1, 15);  // porch
+      r('#7d0a17', 120, 27, 35, 7); text(x, 'GIVING', 126, 28, '#fbf1de');
       r('#8a5a2b', 124, 45, 5, 7); r('#8a5a2b', 130, 45, 5, 7); r('#6b4423', 144, 46, 9, 6);
     }),
     // Milner Library: large 1976 brown-brick block with deep window bands (purple glow = the mysterious archive)
@@ -659,7 +646,7 @@
     r('#8a5a2b', 89, 86, 7, 26); r('#8a5a2b', 124, 86, 7, 26);
   });
 
-  // The treasure in the stadium gate (Birds Give Back Day: the real treasure is our donors)
+  // The treasure in the stadium gate (Birds Give Back Day: the real treasure is you)
   const chestBody = r => { r('#1a0f0a', 0, 8, 20, 10); r('#8a4a1e', 1, 9, 18, 8); r('#6b3714', 1, 13, 18, 1); r('#f5c518', 0, 8, 2, 10); r('#f5c518', 18, 8, 2, 10); r('#f5c518', 8, 9, 4, 4); r('#7d5a0a', 9, 11, 2, 1); };
   const chestShut = art(20, 18, r => { chestBody(r); r('#1a0f0a', 0, 3, 20, 6); r('#ce1126', 1, 4, 18, 4); r('#f5c518', 0, 3, 2, 6); r('#f5c518', 18, 3, 2, 6); });
   const chestOpen = art(20, 18, r => { chestBody(r); r('#fff6c0', 2, 6, 16, 3); r('#f5c518', 3, 5, 14, 2); r('#fff', 5, 5, 2, 1); r('#fff', 12, 6, 2, 1);
@@ -956,7 +943,7 @@
     setState('entry');
     $('eTitle').textContent = done ? 'REGGIE RUN COMPLETE!' : 'REGGIE RUN OVER!';
     $('eScore').textContent = fmt(s);
-    $('eStats').textContent = `LEVEL ${curSec + 1}/${SECTIONS.length} · BADGES ${badges} · CLUES ${clues}` + (done ? ` · LIVES LEFT ${lives}` : ' · OUT OF LIVES');
+    $('eStats').textContent = `LEVEL ${curSec + 1}/${SECTIONS.length} · STARS ${badges} · CLUES ${clues}` + (done ? ` · LIVES LEFT ${lives}` : ' · OUT OF LIVES');
     word.value = ''; err.textContent = '';
     word.focus({ preventScroll: true });
   }
@@ -964,7 +951,7 @@
   function submit() {
     const w = word.value.trim().toUpperCase();
     if (!VALID.test(w)) {
-      err.textContent = 'EXACTLY 5 LETTERS (A-Z), PARTNER!';
+      err.textContent = 'EXACTLY 5 LETTERS (A-Z), REDBIRD!';
       word.classList.remove('shake'); void word.offsetWidth; word.classList.add('shake');
       sfx('error'); word.focus();
       return;
@@ -994,10 +981,10 @@
   function showResult(entry, list, heading, refresh) {
     if (!refresh) {
       setState('result');
-      $('rTitle').textContent = completed ? 'TREASURE FOUND!' : 'END OF THE TRAIL';
+      $('rTitle').textContent = completed ? 'TREASURE FOUND!' : 'SO CLOSE, REDBIRD!';
       $('rSub').textContent = completed
-        ? 'THE REAL TREASURE IS OUR DONORS - THANK YOU, REDBIRDS!'
-        : `REGGIE MADE IT TO LEVEL ${curSec + 1} OF ${SECTIONS.length}. SADDLE UP AND TRY AGAIN!`;
+        ? 'THE REAL TREASURE IS YOU - THANK YOU FOR GIVING BACK!'
+        : `REGGIE MADE IT TO LEVEL ${curSec + 1} OF ${SECTIONS.length}. EVERY REDBIRD COUNTS - TRY AGAIN!`;
     }
     $('rWord').textContent = entry.word;
     $('rScore').textContent = fmt(entry.score);
@@ -1080,7 +1067,7 @@
         entered = true; celebrate = true; stateT = 0;
         const bonus = 2000 + lives * 300;
         score += bonus; sfx('victory');
-        banner('TREASURE FOUND!', 'THE REAL TREASURE IS OUR DONORS! +' + fmt(bonus));
+        banner('TREASURE FOUND!', 'THE REAL TREASURE IS YOU! +' + fmt(bonus));
         for (let i = 0; i < 40; i++) parts.push({ x: LEVEL_END + rnd(-6, 6), y: GROUND - 12, vx: rnd(-70, 70), vy: rnd(-190, -70), g: 380, life: rnd(.8, 1.4), c: pick(['#f5c518', '#ffe27a', '#fff6c0', '#ce1126']), s: 2 });
       }
     } else if (stateT > 4.5) endRun(true);
@@ -1292,12 +1279,6 @@
   });
   addEventListener('pointerup', release);
   addEventListener('pointercancel', release);
-  function hold(el, down, up) {
-    el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); down(); });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.addEventListener(t, up));
-  }
-  hold($('bJump'), press, release);
-  hold($('bDuck'), () => { duckHeld = true; }, () => { duckHeld = false; });
 
   word.addEventListener('input', () => { word.value = word.value.replace(/[^a-z]/gi, '').toUpperCase().slice(0, 5); err.textContent = ''; });
   word.addEventListener('keydown', e => { if (e.key === ' ' && !e.repeat) { e.preventDefault(); submit(); } });
