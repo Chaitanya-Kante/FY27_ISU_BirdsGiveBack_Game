@@ -15,7 +15,7 @@ Five levels, ordered like the real campus map:
 4. **Redbird Adventure Center** – brave the ropes course
 5. **Hancock Stadium** – outrun the giant boulder and find the treasure hidden in the stadium
 
-At the end, enter a 5-letter word to save your score to the leaderboard.
+At the end, enter your name (below 5-letters)to save your score to the leaderboard.
 
 ## Controls
 | Action | Keyboard | Touch |
