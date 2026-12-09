@@ -65,6 +65,7 @@
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-size: 1.85cqw; line-height: 1.5; max-width: 66cqw; color: rgba(251,241,222,.92); margin: 0;
   }
+  .ready { font-size: 2.2cqw; color: #fff; margin: 0; text-shadow: .3cqw .3cqw 0 #7d0a17; }
   .blink { font-size: 2cqw; color: var(--gold); animation: blink 1.1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: .25; } }
 
@@ -115,20 +116,20 @@
     <path d="M1 5h3l4-4h1v14H8l-4-4H1z"/><g id="iconOn"><path d="M11 6h1v4h-1zM13 4h1v8h-1z"/></g><g id="iconOff"><path d="M10 5h1v1h1v1h1V6h1V5h1v1h-1v1h-1v1h1v1h1v1h-1v1h-1v-1h-1v1h-1v-1h-1V9h1V8h-1V7h-1V6h1z"/></g></svg></button>
 
   <section class="overlay" id="scrTitle">
-    <p class="px eyebrow">&copy; ILLINOIS STATE UNIVERSITY &middot; BIRDS GIVE BACK DAY FY27</p>
+    <p class="px eyebrow">&copy; ILLINOIS STATE &middot; BIRDS GIVE BACK DAY &middot; FEB 25</p>
     <h1 class="px title"><span class="t1">THE GREAT</span><br><span class="t2">REDBIRD ADVENTURE</span></h1>
-    <p class="sub">Join Reggie on a treasure hunt across campus for Birds Give Back Day: race up the Quad past Cook Hall, ring the Old Main Bell, hunt clues in Milner,
-      rally at Bone, brave the Redbird Adventure Center, outrun the giant boulder and find the treasure hidden in Hancock Stadium!<br>
-      <b>Space / &uarr;</b> jump (hold = higher) &middot; <b>&darr;</b> duck / fast-fall &middot; <b>M</b> mute &middot; tap to jump</p>
+    <p class="sub">Help Reggie race across campus and find the hidden treasure!<br>
+      <b>Space / &uarr;</b> jump &middot; <b>&darr;</b> duck &middot; tap to jump</p>
+    <p class="px ready">ARE YOU READY TO FIND THE TREASURE?</p>
     <p class="px blink">PRESS SPACE OR TAP TO START</p>
   </section>
 
   <section class="overlay" id="scrEntry" hidden>
     <form id="entryForm" novalidate>
-      <h2 class="px title big" id="eTitle">REGGIE RUN COMPLETE!</h2>
+      <h2 class="px title big" id="eTitle">YOU FOUND THE TREASURE!</h2>
       <p class="px stat shadow">FINAL SCORE: <span id="eScore">0</span></p>
       <p class="px small" id="eStats"></p>
-      <label class="px prompt" for="word">ENTER YOUR 5-LETTER WORD:</label>
+      <label class="px prompt" for="word">ENTER YOUR NAME (UP TO 5 LETTERS):</label>
       <input id="word" maxlength="5" autocomplete="off" autocorrect="off" autocapitalize="characters"
              spellcheck="false" enterkeyhint="done" aria-describedby="err">
       <p id="err" class="px err" role="alert"></p>
@@ -200,7 +201,7 @@
     get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
-  const VALID = /^[A-Z]{5}$/;
+  const VALID = /^[A-Z]{1,5}$/;
   const DEFAULT_BOARD = [['GIVES', 15000], ['BIRDS', 12000], ['HEART', 9000], ['THANK', 6000], ['PROUD', 3000]]
     .map(([w, s]) => ({ word: w, score: s }));
   const cleanBoard = b => Array.isArray(b) ? b.filter(e => e && VALID.test(e.word) && Number.isFinite(e.score)) : [];
@@ -943,7 +944,7 @@
     if (s > best) { best = s; store.set(KEY.best, best); }
     store.set(KEY.current, { score: s, completed: done, badges, clues, at: new Date().toISOString() });
     setState('entry');
-    $('eTitle').textContent = done ? 'REGGIE RUN COMPLETE!' : 'REGGIE RUN OVER!';
+    $('eTitle').textContent = done ? 'YOU FOUND THE TREASURE!' : 'THE TREASURE AWAITS!';
     $('eScore').textContent = fmt(s);
     $('eStats').textContent = `LEVEL ${curSec + 1}/${SECTIONS.length} · STARS ${badges} · CLUES ${clues}` + (done ? ` · LIVES LEFT ${lives}` : ' · OUT OF LIVES');
     word.value = ''; err.textContent = '';
@@ -953,7 +954,7 @@
   function submit() {
     const w = word.value.trim().toUpperCase();
     if (!VALID.test(w)) {
-      err.textContent = 'EXACTLY 5 LETTERS (A-Z), REDBIRD!';
+      err.textContent = 'LETTERS ONLY (A-Z), UP TO 5, REDBIRD!';
       word.classList.remove('shake'); void word.offsetWidth; word.classList.add('shake');
       sfx('error'); word.focus();
       return;
