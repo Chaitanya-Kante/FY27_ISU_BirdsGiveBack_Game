@@ -50,6 +50,17 @@
   #banner .tag { font-size: 1.5cqw; color: var(--cream); margin-top: 1cqh; }
   @keyframes banner { 0% { opacity: 0; transform: translateY(-2cqh); } 12%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
+  /* the big finish: "THE REAL TREASURE IS YOU!" */
+  #banner.finale { top: 14cqh; }
+  #banner.finale.show { animation: finale 4.6s ease-out forwards; }
+  #banner.finale .name { font-size: 5.8cqw; animation: glow .8s ease-in-out infinite alternate; }
+  #banner.finale .tag { font-size: 3.4cqw; line-height: 1.6; margin-top: 2cqh; color: #fff; white-space: pre-line; }
+  @keyframes finale { 0% { opacity: 0; transform: scale(.2); } 8% { opacity: 1; transform: scale(1.12); } 13%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+  @keyframes glow {
+    from { filter: drop-shadow(.4cqw .4cqw 0 var(--navy)); }
+    to { filter: drop-shadow(.4cqw .4cqw 0 var(--navy)) drop-shadow(0 0 1.6cqw var(--gold)); }
+  }
+
   .overlay {
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 1.7cqh; text-align: center; padding: 3cqh 4cqw; overflow: auto;
@@ -72,7 +83,7 @@
   #entryForm { display: contents; }
   .big { font-size: 4.6cqw; }
   .stat { font-size: 2.6cqw; }
-  .small { font-size: 1.4cqw; color: rgba(251,241,222,.85); }
+  .small { font-size: 1.4cqw; color: rgba(251,241,222,.85); text-wrap: balance; }
   .prompt { font-size: 1.8cqw; color: var(--gold); }
   #word {
     font-family: 'Press Start 2P', monospace; font-size: 5cqw; width: 7.5ch; padding: .6cqw 0 .6cqw .5ch;
@@ -88,6 +99,8 @@
     font-size: 2.1cqw; padding: 1.3cqw 3cqw; cursor: pointer; border: none;
     background: var(--gold); color: #3a2405; box-shadow: 0 .5cqw 0 #a9791f;
   }
+  .btns { display: flex; gap: 2.5cqw; }
+  .btn.alt { background: var(--cream); box-shadow: 0 .5cqw 0 #a08c68; }
   .btn:active { transform: translateY(.4cqw); box-shadow: 0 .1cqw 0 #a9791f; }
   #mute svg { width: max(16px, 2.6cqw); height: auto; display: block; }
   .btn:focus-visible, #mute:focus-visible { outline: 2px solid var(--cream); }
@@ -100,6 +113,34 @@
   .board li.me { background: rgba(245,197,66,.38); }
   .board li span:first-child { color: var(--gold); text-align: left; }
   .board li span:last-child { text-align: right; }
+
+  /* phones, and small embeds such as the giving-day page: everything is sized to the stage, so scale text up */
+  @container (max-width: 760px) {
+    #hud { font-size: 2.3cqw; }
+    #banner .name { font-size: 3.7cqw; }
+    #banner .tag { font-size: 1.85cqw; }
+    .overlay { gap: 1.5cqh; padding: 2cqh 3cqw; }
+    .eyebrow { font-size: 1.9cqw; }
+    .sub { font-size: 3cqw; max-width: 90cqw; }
+    .ready { font-size: 2.55cqw; }
+    .blink { font-size: 2.5cqw; }
+    .big { font-size: 4.6cqw; }
+    .big.won { font-size: 6cqw; }
+    .stat { font-size: 3.4cqw; }
+    .small { font-size: 1.95cqw; }
+    .prompt { font-size: 2.6cqw; }
+    .err { font-size: 2.2cqw; }
+    .btn { font-size: 2.8cqw; padding: 2.4cqw 3.5cqw; }
+    .brand { font-size: 2.8cqw; }
+    .boardHead { font-size: 2cqw; }
+    .board { width: 74cqw; font-size: 2.2cqw; }
+    .board li { padding: .45cqw 1.2cqw; margin-bottom: .3cqw; }
+    #scrResult .btn { padding: 1.6cqw 3.5cqw; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #banner.finale.show { animation-name: banner; }
+    #banner.finale .name, .blink { animation: none; }
+  }
 
 </style>
 </head>
@@ -126,14 +167,17 @@
 
   <section class="overlay" id="scrEntry" hidden>
     <form id="entryForm" novalidate>
-      <h2 class="px title big" id="eTitle">YOU FOUND THE TREASURE!</h2>
+      <h2 class="px title big" id="eTitle">REDBIRD LEGEND!</h2>
       <p class="px stat shadow">FINAL SCORE: <span id="eScore">0</span></p>
       <p class="px small" id="eStats"></p>
       <label class="px prompt" for="word">ENTER YOUR NAME (UP TO 5 LETTERS):</label>
       <input id="word" maxlength="5" autocomplete="off" autocorrect="off" autocapitalize="characters"
              spellcheck="false" enterkeyhint="done" aria-describedby="err">
       <p id="err" class="px err" role="alert"></p>
-      <button class="px btn" type="submit">SUBMIT SCORE</button>
+      <div class="btns">
+        <button class="px btn" type="submit">SUBMIT SCORE</button>
+        <button class="px btn alt" type="button" id="retryBtn">RETRY</button>
+      </div>
     </form>
   </section>
 
@@ -185,9 +229,15 @@
      HELPERS + STORAGE
      ===================================================================== */
   const $ = id => document.getElementById(id);
-  const cv = $('game'); cv.width = W; cv.height = H;
-  const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+  const cv = $('game'); cv.width = W * 2; cv.height = H * 2; // 2x so the 1.5x phone Reggie stays crisp
+  const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.scale(2, 2);
   const stage = $('stage'), word = $('word'), err = $('err');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Reggie is drawn bigger on small stages (same 760px limit as the CSS); his hitbox stays the same, so difficulty does too
+  const PHONE_REGGIE = 1.5;
+  let reggieScale = 1;
+  const fit = () => { reggieScale = stage.clientWidth <= 760 ? PHONE_REGGIE : 1; };
+  fit(); addEventListener('resize', fit);
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = a => a[Math.random() * a.length | 0];
   const mod = (a, n) => ((a % n) + n) % n;
@@ -772,8 +822,8 @@
     $('scrEntry').hidden = s !== 'entry';
     $('scrResult').hidden = s !== 'result';
   }
-  function banner(name, tag) {
-    const b = $('banner'); $('bName').textContent = name; $('bTag').textContent = tag;
+  function banner(name, tag, finale) {
+    const b = $('banner'); b.classList.toggle('finale', !!finale); $('bName').textContent = name; $('bTag').textContent = tag;
     b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
   }
   function floatText(txt, x, y, color) { floats.push({ txt, x: x - textW(txt) / 2, y, life: 1, color: color || '#f5c518' }); }
@@ -944,7 +994,8 @@
     if (s > best) { best = s; store.set(KEY.best, best); }
     store.set(KEY.current, { score: s, completed: done, badges, clues, at: new Date().toISOString() });
     setState('entry');
-    $('eTitle').textContent = done ? 'YOU FOUND THE TREASURE!' : 'THE TREASURE AWAITS!';
+    $('eTitle').textContent = done ? 'REDBIRD LEGEND!' : 'THE TREASURE AWAITS!';
+    $('eTitle').classList.toggle('won', done);
     $('eScore').textContent = fmt(s);
     $('eStats').textContent = `LEVEL ${curSec + 1}/${SECTIONS.length} · STARS ${badges} · CLUES ${clues}` + (done ? ` · LIVES LEFT ${lives}` : ' · OUT OF LIVES');
     word.value = ''; err.textContent = '';
@@ -1070,8 +1121,9 @@
         entered = true; celebrate = true; stateT = 0;
         const bonus = 2000 + lives * 300;
         score += bonus; sfx('victory');
-        banner('TREASURE FOUND!', 'THE REAL TREASURE IS YOU! +' + fmt(bonus));
-        for (let i = 0; i < 40; i++) parts.push({ x: LEVEL_END + rnd(-6, 6), y: GROUND - 12, vx: rnd(-70, 70), vy: rnd(-190, -70), g: 380, life: rnd(.8, 1.4), c: pick(['#f5c518', '#ffe27a', '#fff6c0', '#ce1126']), s: 2 });
+        banner('TREASURE FOUND!', 'THE REAL TREASURE IS YOU!\n+' + fmt(bonus) + ' BONUS', true);
+        if (!calm) shake = 0.35;
+        for (let i = 0; i < 90; i++) parts.push({ x: LEVEL_END + rnd(-6, 6), y: GROUND - 12, vx: rnd(-70, 70), vy: rnd(-190, -70), g: 380, life: rnd(.8, 1.4), c: pick(['#f5c518', '#ffe27a', '#fff6c0', '#ce1126']), s: 2 });
       }
     } else if (stateT > 4.5) endRun(true);
     if (entered && Math.random() < dt * 6) sparkle(LEVEL_END + rnd(-8, 8), GROUND - rnd(8, 18));
@@ -1098,6 +1150,7 @@
       case 'finale': updateFinale(dt); break;
     }
     if (celebrate && (fwT -= dt) < 0) { fwT = rnd(.25, .5); firework(); }
+    if (celebrate && Math.random() < dt * 30) parts.push({ x: cam + rnd(0, W), y: -4, vx: rnd(-12, 12), vy: rnd(30, 60), g: 8, life: 4, c: pick(['#ce1126', '#f5c518', '#fbf1de', '#ffe27a']), s: 2 }); // confetti
     for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.life -= dt; }
     parts = parts.filter(p => p.life > 0);
     for (const f of floats) { f.y -= 18 * dt; f.life -= dt; }
@@ -1132,6 +1185,9 @@
     else img = (player.t | 0) % 2 ? S.run1 : S.run0;
     if (invuln > 0 && (anim * 16 | 0) % 2 && state === 'playing') return; // blink while invulnerable
     const x = Math.round(player.sx), y = Math.round(player.feet) - img.height;
+    // in the finale he eases back to normal size so he fits through the stadium gate
+    const k = state === 'finale' ? 1 + (reggieScale - 1) * clamp((LEVEL_END - 12 - cam - player.sx) / 150, 0, 1) : reggieScale;
+    ctx.translate(x + 10, y + img.height); ctx.scale(k, k); ctx.translate(-x - 10, -y - img.height); // grow from the feet
     if (state === 'dying') { ctx.save(); ctx.translate(x, y + img.height); ctx.scale(1, -1); ctx.drawImage(img, 0, 0); ctx.restore(); return; }
     if (player.ground || player.feet < GROUND) {
       const shadowY = player.on ? Math.round(player.on.y) : GROUND;
@@ -1139,6 +1195,19 @@
       if (!overPit(cam + x + 6, cam + x + 14) || player.on) { ctx.fillStyle = 'rgba(90,45,15,.35)'; ctx.fillRect(x + 10 - (sw >> 1), shadowY, sw, 2); }
     }
     ctx.drawImage(img, x, y);
+  }
+
+  // dims the scene (so the big text reads) and spins golden rays out of the open chest
+  function drawTreasureGlow() {
+    const x = LEVEL_END - cam, y = GROUND - 12, on = state === 'finale' ? Math.min(1, stateT * 3) : 1;
+    ctx.fillStyle = `rgba(26,10,30,${.5 * on})`; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = `rgba(255,214,90,${.2 * on})`;
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2 + (calm ? 0 : anim * .35);
+      ctx.beginPath(); ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(a) * 340, y + Math.sin(a) * 340); ctx.lineTo(x + Math.cos(a + .26) * 340, y + Math.sin(a + .26) * 340);
+      ctx.fill();
+    }
   }
 
   function drawPlat(p) {
@@ -1212,6 +1281,7 @@
     const gx = Math.round(LEVEL_END - 110 - cam);
     if (gx < W && gx + 220 > 0) {
       ctx.drawImage(stadiumArt, gx, GROUND - stadiumArt.height);
+      if (celebrate) drawTreasureGlow();
       ctx.drawImage(celebrate ? chestOpen : chestShut, gx + 100, GROUND - 18);
     }
     plats.forEach(drawPlat);
@@ -1238,7 +1308,7 @@
       ctx.drawImage(fr, sx, Math.round(e.y));
     }
 
-    ctx.save(); ctx.translate(0, 0); drawPlayer(); ctx.restore();
+    ctx.save(); drawPlayer(); ctx.restore();
     for (const p of parts) { ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x - cam), Math.round(p.y), p.s || 1, p.s || 1); }
     for (const f of floats) {
       const x = Math.round(f.x - cam), y = Math.round(f.y);
@@ -1299,6 +1369,8 @@
   }
   showMute();
   muteBtn.addEventListener('click', () => { toggleMute(); muteBtn.blur(); }); // blur so Space keeps jumping
+  // short delay so a last-second jump tap can't land on RETRY
+  $('retryBtn').addEventListener('click', () => { if (state === 'entry' && stateT > .4) startRun(); });
   $('againBtn').addEventListener('click', () => { if (state === 'result') startRun(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) Music.stop(); else if (!muted && ac) Music.start(); });
 
